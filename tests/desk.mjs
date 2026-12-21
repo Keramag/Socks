@@ -34,6 +34,7 @@ function play(width, height, order) {
     browser('wait', '#evening:has(#sofa[hidden]):has(#hall[hidden])');
     assert.doesNotMatch(snapshot(), /covered her face|Inspect the evidence/);
     browser('wait', '.desk');
+    assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"photo"');
     assert.match(snapshot(), /0 of 3/i);
     assert.doesNotMatch(snapshot(), /choose a lead/i);
   };

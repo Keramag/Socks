@@ -45,6 +45,7 @@ async function playOpening() {
   await hold(1300);
   evening.hidden = true;
   desk.hidden = false;
+  items[0].focus({ focusVisible: false });
 }
 
 window.addEventListener('load', playOpening, { once: true });
