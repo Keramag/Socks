@@ -1,0 +1,8 @@
+services:
+  web:
+    image: socks:8977968
+    restart: unless-stopped
+    networks: [apps]
+networks:
+  apps:
+    external: true
