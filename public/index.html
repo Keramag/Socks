@@ -3,77 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Socks · Browser proof</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(ellipse at 45% 35%, #3b3e38, #111614 80%);
-      color: #29231d;
-      font: 1rem 'Courier New', monospace;
-    }
-
-    main {
-      width: min(25rem, 80vw);
-      background: #e7dcc1;
-      box-shadow: .6rem 1rem 2rem #0008;
-      transform: rotate(-2deg);
-    }
-
-    button {
-      position: relative;
-      cursor: pointer;
-      width: 100%;
-      border: 0;
-      font: inherit;
-      text-align: left;
-      color: inherit;
-      padding: 2rem;
-      background: linear-gradient(110deg, #ddc492, #bba06d);
-      box-shadow: inset 0 -.3rem #38271333;
-    }
-
-    button::before {
-      content: "FILE  01";
-      position: absolute;
-      bottom: 100%;
-      left: 0;
-      padding: .5rem 1rem;
-      background: #ddc492;
-      border-radius: .3rem .6rem 0 0;
-      font-size: .85rem;
-    }
-
-    button:focus-visible { outline: 3px solid white; }
-    button:hover span { text-decoration: underline; }
-    strong {
-      display: block;
-      margin-bottom: 2rem;
-      font: bold 3rem Georgia, serif;
-      letter-spacing: .12em;
-    }
-
-    p { margin: 1.5rem 2rem; color: #792d1c; }
-  </style>
+  <title>Socks · The Beginning</title>
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="desk.js"></script>
 </head>
 <body>
   <main>
-    <button type="button" aria-expanded="false" aria-controls="file">
-      <strong>SOCKS</strong>
-      <span>+ Open file</span>
-    </button>
-    <p id="file" hidden>Browser test complete. The file is open.</p>
+    <h1 class="chapter"><span>Socks</span> Chapter I</h1>
+    <div class="desk" role="group" aria-label="Evidence on my desk">
+      <button data-item="photo" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 550 400" preserveAspectRatio="none">
+          <polygon points="41,69 496,0 550,317 0,398"/>
+        </svg>
+        <span>Family photo</span>
+      </button>
+      <button data-item="report" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 520 520" preserveAspectRatio="none">
+          <polygon points="16,25 420,0 461,140 520,497 0,520"/>
+        </svg>
+        <span>Case report</span>
+      </button>
+      <button data-item="clipping" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 500 425" preserveAspectRatio="none">
+          <polygon points="66,0 500,68 478,425 0,337"/>
+        </svg>
+        <span>Local clipping</span>
+      </button>
+    </div>
+    <footer>
+      <p class="voice" id="thought">I can recite the whole file. I still have to stop at her name.</p>
+      <p id="progress" role="status">Inspect the evidence · 0 of 3</p>
+      <button id="choose" class="action" aria-haspopup="dialog" hidden>Choose a lead</button>
+    </footer>
   </main>
-  <script>
-    const button = document.querySelector('button');
-    const file = document.getElementById('file');
-    button.addEventListener('click', () => {
-      file.hidden = !file.hidden;
-      button.setAttribute('aria-expanded', String(!file.hidden));
-      button.querySelector('span').textContent = file.hidden ? '+ Open file' : '− Close file';
-    });
-  </script>
+
+  <dialog aria-label="Evidence">
+    <article id="photo" hidden>
+      <figure class="paper snapshot">
+        <div class="picture" role="img" aria-label="Tara and her uncle laughing together at the lake"></div>
+        <figcaption>Tara &amp; Uncle Rob &ensp;·&ensp; July ’97</figcaption>
+      </figure>
+      <p class="voice">My niece, Tara. She only called me Uncle Rob when she wanted something. That day it was the keys to the boat.</p>
+    </article>
+
+    <article id="report" hidden>
+      <div class="paper report">
+        <div class="meta">Det. R. Mercer <span>97-4187</span></div>
+        <h2>Case report</h2>
+        <p>Homicide &nbsp; / &nbsp; 14 Oct 1997<br>Victim &nbsp; Ellison, Tara, 17<br>Address &nbsp;18 Birch Lane</p>
+        <h3>Scene notes</h3>
+        <p>One white sock recovered on the front step.</p>
+        <p>Porch light out on arrival. Bulb loose in socket. Light came on after two full turns.</p>
+      </div>
+      <p class="voice">I wrote “burned out” in my notebook. Crossed it out so hard I went through the page.</p>
+    </article>
+
+    <article id="clipping" hidden>
+      <div class="paper clipping">
+        <div class="masthead">The Gazette</div>
+        <div class="meta">Local news <span>March 6, 1997</span></div>
+        <h2>Ten years on, a lone sock still stops traffic</h2>
+        <p>Parents walked their children into the road Monday to avoid a blue sock on the school sidewalk. It belonged to a second grader.</p>
+        <p>It’s been a decade since the first murder. A sock left at each scene gave the still unidentified “Sock Killer” a name.</p>
+      </div>
+      <p class="voice">I took the long way round that morning, too.</p>
+    </article>
+
+    <article id="leads" hidden>
+      <h2>What do I follow up on?</h2>
+      <button class="option" id="assumption">Why did the Sock Killer pick Tara?</button>
+      <button class="option" id="observation">When was the porch light last working?</button>
+      <p class="voice" role="status" id="correction"></p>
+    </article>
+
+    <article id="ending" hidden>
+      <div class="meta">Case 97-4187 &ensp; / &ensp; First lead</div>
+      <h2>The porch light</h2>
+      <p class="voice">Someone wanted that step dark. No. The bulb was loose. That’s all I know.</p>
+      <p class="voice">I’ll ask the neighbors when they last saw it lit.</p>
+      <button class="action" id="replay">Replay</button>
+    </article>
+    <button class="action" id="back">Back to desk <kbd>Esc</kbd></button>
+  </dialog>
 </body>
 </html>
