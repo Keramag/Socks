@@ -1,6 +1,6 @@
 services:
   socks-site:
-    image: socks:8977968
+    image: socks:cea33bd
     restart: unless-stopped
     networks: [apps]
 networks:
