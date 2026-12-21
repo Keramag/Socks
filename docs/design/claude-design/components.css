@@ -1,0 +1,20 @@
+body{margin:0;background:#101511;color:#efe4cc;font:16px Georgia,serif}
+nav,figcaption,h2,body>p{margin:1rem}a{color:inherit}figure{margin:0}
+.scene{container-type:inline-size;position:relative;overflow:hidden;aspect-ratio:8/5;background:linear-gradient(110deg,#161c19,#434337 45%,#111919);color:#322617;font:1.1cqw monospace}
+.scene>div,article{position:absolute;box-sizing:border-box;box-shadow:0 1cqw 2cqw #10070099}
+.blind{top:-5%;right:9%;width:30%;height:34%;background:repeating-linear-gradient(#18201f 0 1cqw,#5c6966 1.1cqw 1.25cqw);border:1cqw solid #191a16}
+.table{inset:26% 0 0;background:radial-gradient(ellipse at 43% 35%,#ffca7466,transparent 58%),repeating-linear-gradient(178deg,#ffffff04 0 .1cqw,transparent .2cqw .55cqw),linear-gradient(110deg,#24170f,#714529 42%,#211813);border-top:.5cqw solid #382519}
+.lamp{left:15%;top:5%;width:16%;height:8%;background:linear-gradient(#516254,#18332a 84%,#ffe4a0 85%);border-radius:8cqw 8cqw 0 0;box-shadow:0 2cqw 5cqw #ffcc70}
+.lamp:before{content:"";position:absolute;top:100%;left:10%;width:5%;height:235%;background:#86704b;border-bottom:1cqw solid #211b13;box-shadow:0 0 0 .2cqw #29241c}
+.photo,.news,.report{font-size:1.1cqw;padding:1.6cqw;background:#e8d9b4}
+.photo{left:13%;top:57%;width:21%;transform:rotate(-10deg);padding:1cqw;text-align:center;font:italic 1.4cqw Georgia}
+.photo div{height:12cqw;margin-bottom:1cqw;background:radial-gradient(circle at 57% 51%,#49362b 8%,transparent 9%),radial-gradient(ellipse at 57% 98%,#49362b 17%,transparent 18%),radial-gradient(circle at 40% 36%,#302920 9%,transparent 10%),radial-gradient(ellipse at 40% 100%,#302920 23%,transparent 24%),linear-gradient(#d5ba89,#f7d8a2 46%,#736954 47%,#93856a)}
+.report{left:38%;top:33%;width:24%;height:51%;transform:rotate(4deg);background:linear-gradient(120deg,#fff1ce,#d6bd91);box-shadow:-1cqw .6cqw #b38b51,-1cqw 1cqw 2cqw #211508}
+strong,h1{font:bold 2.2cqw Georgia}
+.lines{height:55%;margin-top:1.5cqw;background:repeating-linear-gradient(#55432e88 0 .12cqw,transparent .13cqw 1cqw)}
+.news{left:68%;top:43%;width:18%;height:35%;background:#bda77d;transform:rotate(9deg);font:bold 1.85cqw Georgia}
+.news b{display:block;font: bold 1.45cqw Georgia}.news .lines{height:36%;background-size:100% 1cqw}
+hr{border:0;border-top:.12cqw solid}
+.inspect>div{filter:brightness(.4) blur(.22cqw)}
+article{inset:8% 30%;padding:4cqw;background:linear-gradient(120deg,#fff2d5,#e2cea6);font:1.2cqw monospace}
+article p{font:1.6cqw/1.5 Georgia}footer{position:absolute;bottom:4cqw;border-bottom:.1cqw solid}
