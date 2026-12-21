@@ -20,7 +20,21 @@ function play(width, height, order) {
   }
   const click = selector => browser('click', selector);
   const snapshot = () => browser('snapshot');
-  const onDesk = () => {
+  const watchOpening = () => {
+    browser('wait', '--text', 'My niece Tara was watching TV');
+    assert.equal(browser('eval', '[...document.images].every(image => image.naturalWidth > 0)'), 'true');
+    assert.match(snapshot(), /My niece Tara was watching TV/);
+    browser('press', 'Tab');
+    browser('press', 'Escape');
+    assert.doesNotMatch(snapshot(), /button|Inspect the evidence/i);
+    browser('wait', '--text', 'Sorry. The TV was on.');
+    assert.match(snapshot(), /I don’t know if she was watching/);
+    browser('wait', '#hall');
+    assert.match(snapshot(), /covered her face/);
+    browser('wait', '#evening:has(#sofa[hidden]):has(#hall[hidden])');
+    assert.doesNotMatch(snapshot(), /covered her face|Inspect the evidence/);
+    browser('wait', '.desk');
+    assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"photo"');
     assert.match(snapshot(), /0 of 3/i);
     assert.doesNotMatch(snapshot(), /choose a lead/i);
   };
@@ -28,7 +42,7 @@ function play(width, height, order) {
   try {
     browser('open', url);
     browser('set', 'viewport', String(width), String(height));
-    onDesk();
+    watchOpening();
     for (const [index, item] of order.entries()) {
       // Reopening never advances the count. Exercise both ways back.
       for (const key of [false, true]) {
@@ -51,8 +65,12 @@ function play(width, height, order) {
     browser('press', 'Escape');
     assert.match(snapshot(), /ask the neighbors/);
     click('#replay');
-    onDesk();
+    watchOpening();
     assert.equal(browser('get', 'count', '.seen'), '0');
+    click('[data-item=photo]');
+    assert.match(snapshot(), details.photo);
+    browser('press', 'Escape');
+    assert.match(snapshot(), /1 of 3/i);
     console.log(`Passed ${width}×${height}: ${order.join(' → ')} → lead → replay`);
   } finally {
     browser('close');
