@@ -22,6 +22,7 @@ function show(id, label) {
   }
   dialog.setAttribute('aria-label', label);
   back.hidden = id === 'ending';
+  dialog.setAttribute('closedby', back.hidden ? 'none' : 'closerequest');
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -36,8 +37,9 @@ for (const item of items) {
 }
 
 back.addEventListener('click', () => dialog.close());
-dialog.addEventListener('cancel', event => {
-  if (back.hidden) event.preventDefault();
+// Older browsers may ignore closedby or force a close after repeated Escape.
+dialog.addEventListener('close', () => {
+  if (back.hidden && !dialog.open) dialog.showModal();
 });
 
 choose.addEventListener('click', () => {
@@ -56,6 +58,7 @@ document.querySelector('#observation').addEventListener('click', () => {
 });
 
 replay.addEventListener('click', () => {
+  back.hidden = false;
   dialog.close();
   inspected.clear();
   for (const item of items) item.classList.remove('seen');

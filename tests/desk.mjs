@@ -48,6 +48,7 @@ function play(width, height, order) {
     click('#choose');
     click('#observation');
     browser('press', 'Escape');
+    browser('press', 'Escape');
     assert.match(snapshot(), /ask the neighbors/);
     click('#replay');
     onDesk();
