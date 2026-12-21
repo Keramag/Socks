@@ -20,8 +20,15 @@ function play(width, height, order) {
   }
   const click = selector => browser('click', selector);
   const snapshot = () => browser('snapshot');
+  function checkFocus(selector, vw) {
+    const filter = browser('eval', `getComputedStyle(document.querySelector('${selector}')).filter`);
+    const blur = Number(filter.match(/blur\(([\d.]+)px\)/)?.[1]);
+    assert.ok(Math.abs(blur - width * vw / 100) < .01, `${selector} expected ${vw}vw blur, got ${filter}`);
+    assert.equal(browser('eval', 'getComputedStyle(document.querySelector("#evening figcaption")).filter'), '"none"');
+  }
   const watchOpening = () => {
     browser('wait', '--text', 'My niece Tara was watching TV');
+    checkFocus('#sofa', .34);
     assert.equal(browser('eval', '[...document.images].every(image => image.naturalWidth > 0)'), 'true');
     assert.match(snapshot(), /My niece Tara was watching TV/);
     browser('press', 'Tab');
@@ -29,7 +36,11 @@ function play(width, height, order) {
     assert.doesNotMatch(snapshot(), /button|Inspect the evidence/i);
     browser('wait', '--text', 'Sorry. The TV was on.');
     assert.match(snapshot(), /I don’t know if she was watching/);
+    assert.equal(browser('eval', 'getComputedStyle(document.querySelector("#sofa")).transitionDuration'), '"0.8s"');
+    browser('wait', '--fn', 'document.querySelector("#sofa").getAnimations().length === 0');
+    checkFocus('#sofa', .74);
     browser('wait', '#hall');
+    checkFocus('#hall', .95);
     assert.match(snapshot(), /covered her face/);
     browser('wait', '#evening:has(#sofa[hidden]):has(#hall[hidden])');
     assert.doesNotMatch(snapshot(), /covered her face|Inspect the evidence/);

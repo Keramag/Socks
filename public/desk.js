@@ -31,9 +31,11 @@ function hold(milliseconds) {
 async function playOpening() {
   desk.hidden = true;
   evening.hidden = false;
+  sofa.classList.remove('uncertain');
   sofa.hidden = false;
   caption.textContent = 'My niece Tara was watching TV that night.';
   await hold(3700);
+  sofa.classList.add('uncertain');
   caption.textContent = 'Sorry. The TV was on. I don’t know if she was watching.';
   await hold(5000);
   sofa.hidden = true;
