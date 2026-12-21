@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socks · Evidence desk</title>
+<link rel="stylesheet" href="components.css">
+<nav><a href="#ED1">ED1 Desk</a> · <a href="#ED2">ED2 Inspect</a></nav>
+<section class="kit-group">
+<figure id="ED1" class="kit-frame" data-screen-label="ED1">
+<div class="scene">
+<div class="blind"></div><div class="table"></div><div class="lamp"></div>
+<div class="photo"><div></div>Sunday at the lake</div>
+<div class="report">COUNTY POLICE<hr><strong>Incident report</strong><p>FIELD NOTES &nbsp; / &nbsp; 01</p><div class="lines"></div></div>
+<div class="news">The Chronicle<hr><b>Ten years on, the town still looks down</b><div class="lines"></div></div>
+</div>
+<figcaption>ED1 · Light draws the eye. Each object gets the same fine outline on hover or keyboard focus.</figcaption></figure>
+<figure id="ED2" class="kit-frame" data-screen-label="ED2">
+<div class="scene inspect">
+<article>COUNTY POLICE &nbsp; / &nbsp; FIELD NOTES<hr><h1>Incident report</h1>
+<p>Front door locked. Back door closed. No visible damage to either frame.</p>
+<p>The porch light was out. The bulb was cool and backed halfway out of its socket.</p>
+<p>Two neighbors remember the light being on earlier that evening.</p>
+<footer>← Return to desk &nbsp; [Esc]</footer></article></div>
+<figcaption>ED2 · Lift the selected object upright. Keep its original place visible behind it. Copy is illustrative.</figcaption></figure>
+</section>
+<h2>Answers to the open questions</h2>
+<p>Leave the observation unmarked. Use the same return action for photo, report and clipping. Restore focus to the object on close.</p>
+<script>document.querySelector('.inspect').prepend(...Array.from(document.querySelector('#ED1 .scene').children, node => node.cloneNode(true)))</script>
+</html>
