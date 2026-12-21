@@ -1,5 +1,5 @@
 services:
-  web:
+  socks-site:
     image: socks:8977968
     restart: unless-stopped
     networks: [apps]
