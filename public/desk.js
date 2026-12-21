@@ -8,6 +8,47 @@ const opening = thought.textContent;
 const correction = document.querySelector('#correction');
 const inspected = new Set();
 
+const evening = document.querySelector('#evening');
+const sofa = document.querySelector('#sofa');
+const hall = document.querySelector('#hall');
+const caption = evening.querySelector('figcaption');
+const desk = document.querySelector('main');
+
+// Count screen time so switching tabs can't run down a caption in the background.
+function hold(milliseconds) {
+  return new Promise(resolve => {
+    let previous;
+    function tick(now) {
+      if (previous !== undefined) milliseconds -= Math.min(now - previous, 100);
+      previous = now;
+      if (milliseconds > 0) requestAnimationFrame(tick);
+      else resolve();
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+async function playOpening() {
+  desk.hidden = true;
+  evening.hidden = false;
+  sofa.hidden = false;
+  caption.textContent = 'My niece Tara was watching TV that night.';
+  await hold(3700);
+  caption.textContent = 'Sorry. The TV was on. I don’t know if she was watching.';
+  await hold(5000);
+  sofa.hidden = true;
+  hall.hidden = false;
+  caption.textContent = 'By the time I got there, they’d already covered her face.';
+  await hold(4800);
+  hall.hidden = true;
+  caption.textContent = '';
+  await hold(1300);
+  evening.hidden = true;
+  desk.hidden = false;
+}
+
+window.addEventListener('load', playOpening, { once: true });
+
 function updateDesk() {
   const ready = inspected.size === items.length;
   progress.textContent = `Inspect the evidence · ${inspected.size} of ${items.length}`;
@@ -63,5 +104,5 @@ replay.addEventListener('click', () => {
   inspected.clear();
   for (const item of items) item.classList.remove('seen');
   updateDesk();
-  items[0].focus({ focusVisible: false });
+  playOpening();
 });

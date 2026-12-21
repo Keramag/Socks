@@ -20,7 +20,26 @@ button {
 
 button:focus-visible { outline: 2px solid #ffe4a9; outline-offset: 4px; }
 
-main {
+#evening {
+  position: relative;
+  height: 100dvh;
+  background: black;
+}
+
+#evening img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(black 66%, #0005 92%, transparent);
+}
+
+#evening figcaption {
+  position: absolute;
+  inset: auto 5vw 8vh;
+  text-align: center;
+}
+
+main:not([hidden]) {
   height: 100dvh;
   display: grid;
   place-items: center;
