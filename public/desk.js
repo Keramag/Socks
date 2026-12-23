@@ -80,6 +80,10 @@ for (const item of items) {
   });
 }
 
+for (const extra of document.querySelectorAll('[data-optional]')) {
+  extra.addEventListener('click', () => show(extra.dataset.optional, extra.textContent.trim()));
+}
+
 back.addEventListener('click', () => dialog.close());
 // Older browsers may ignore closedby or force a close after repeated Escape.
 dialog.addEventListener('close', () => {
