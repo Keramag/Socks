@@ -75,7 +75,7 @@ main:not([hidden]) {
 .chapter {
   position: absolute;
   z-index: 1;
-  right: 3vw;
+  right: 2vw;
   top: 4vh;
   text-shadow: 0 1px 5px #000;
   letter-spacing: .24em;
@@ -91,7 +91,7 @@ main:not([hidden]) {
   letter-spacing: .26em;
 }
 
-[data-item] {
+.desk button {
   position: absolute;
   z-index: 1;
   cursor: zoom-in;
@@ -101,9 +101,11 @@ main:not([hidden]) {
 [data-item="photo"] { inset: 37% 64.5% 21% 2.7%; }
 [data-item="report"] { inset: 26.3% 33.6% 19% 35.2%; }
 [data-item="clipping"] { inset: 33% 4.5% 22% 65.5%; }
+[data-optional="board"] { inset: 0 31% 73.5% 32.4%; }
+[data-optional="laptop"] { inset: 2.5% 11% 65.3% 67%; }
 
-/* Trace the edges of each paper as the desk scales with the viewport. */
-[data-item] svg {
+/* Trace the edges of each object as the desk scales with the viewport. */
+.desk svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -111,19 +113,19 @@ main:not([hidden]) {
   fill: transparent;
 }
 
-[data-item] polygon {
+.desk polygon {
   pointer-events: all;
   vector-effect: non-scaling-stroke;
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-[data-item]:is(:hover, :focus-visible) polygon {
+.desk button:is(:hover, :focus-visible) polygon {
   stroke: #fff1ce;
   filter: drop-shadow(0 0 2px #1c1205) drop-shadow(0 0 1px #1c1205);
 }
 
-[data-item] span {
+.desk button span {
   position: absolute;
   left: 50%;
   bottom: 10%;
@@ -137,8 +139,8 @@ main:not([hidden]) {
   transition: opacity .16s, transform .16s;
 }
 
-[data-item]:is(:hover, :focus-visible) span { opacity: 1; transform: translate(-50%); }
-[data-item]:focus-visible { outline: none; }
+.desk button:is(:hover, :focus-visible) span { opacity: 1; transform: translate(-50%); }
+.desk button:focus-visible { outline: none; }
 .seen span::before { content: '✓ '; }
 
 footer {
@@ -219,7 +221,25 @@ dialog::backdrop {
 .paper p, .paper h2, .paper h3 { margin-top: 1.7vh; }
 .paper h2 { font-size: 1.5em; line-height: 1.05; }
 .report h3 { font-size: .9em; border-top: 1px solid; padding-top: 1.5vh; text-transform: uppercase; }
-.clipping { background: linear-gradient(100deg, #dfc395, #f1dfb8 65%, #d2b380); }
+dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
+.press {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.press .paper {
+  flex: 1;
+  padding: clamp(20px, 3.8vh, 36px);
+  font-size: clamp(18px, 2.4vh, 22px);
+  line-height: 1.3;
+  background: linear-gradient(105deg, #e1d5bb, #fff5dd 50%, #eadfc8);
+}
+.press .paper:first-child {
+  background: linear-gradient(100deg, #ceaa6d, #f1d8a1 65%, #d2b380);
+  box-shadow: inset 0 0 28px #85451455, 0 10px 24px #0006;
+  transform: rotate(-1deg);
+}
+.press h2 { text-wrap: balance; }
 .masthead {
   font-size: 1.85em;
   font-weight: bold;
@@ -228,6 +248,25 @@ dialog::backdrop {
   border-bottom: 3px double;
   margin-bottom: .3em;
 }
+
+.suspects {
+  aspect-ratio: 612 / 250;
+  background: url('desk.webp') 51% top / 273% auto;
+  margin-bottom: 3vh;
+  box-shadow: 0 10px 24px #0006;
+}
+
+.inbox {
+  background: linear-gradient(115deg, #16322f, #071817);
+  color: #cef2db;
+  border: 2px solid #75ac97;
+  padding: 2.5vh 1.5rem;
+  text-align: left;
+  font: clamp(16px, 2.2vh, 20px)/1.35 var(--mono);
+}
+.inbox h2 { font-size: 1.15em; text-transform: uppercase; letter-spacing: .08em; }
+.inbox section { margin-top: 2vh; padding-top: 2vh; border-top: 1px solid #75ac97; }
+.inbox h3 { color: #96dfc5; font-size: 1em; margin-bottom: .6vh; }
 
 .snapshot {
   width: min(100%, 83vh);
