@@ -79,6 +79,35 @@ function play(width, height, order) {
     checkProgress(0);
   };
 
+  function checkNeighborBounds() {
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").scrollHeight <= document.querySelector("#neighbor").clientHeight'), 'true');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").scrollWidth <= document.querySelector("#neighbor").clientWidth'), 'true');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor .encounter").scrollHeight <= document.querySelector("#neighbor .encounter").clientHeight'), 'true');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor .encounter").scrollWidth <= document.querySelector("#neighbor .encounter").clientWidth'), 'true');
+  }
+  function checkNeighborStart() {
+    assert.equal(browser('eval', 'document.querySelector("dialog").open'), 'false');
+    assert.equal(browser('eval', 'document.querySelector("main").hidden'), 'true');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'false');
+    assert.match(snapshot(), /Mr\. Vance.*20 Birch Lane.*late for a double shift/s);
+    assert.equal(browser('get', 'count', '#neighbor-choices button'), '2');
+    assert.equal(browser('get', 'count', '#neighbor-choices [data-choice="fork"]'), '0');
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"home"');
+    assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'true');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor-closing").hidden'), 'true');
+    checkNeighborBounds();
+  }
+  function checkNeighborExit(followUpPattern) {
+    const end = snapshot();
+    assert.match(end, followUpPattern);
+    assert.match(end, /That’s everything I know\. Try across the street if you want more\./);
+    assert.match(end, /One question always costs another\. And Mr\. Vance knows more about Tuesday night than he’s saying\./);
+    assert.equal(browser('get', 'count', '#neighbor-choices button'), '0');
+    assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'false');
+    assert.equal(browser('eval', 'document.activeElement.id'), '"replay"');
+    checkNeighborBounds();
+  }
+
   try {
     browser('open', url);
     browser('set', 'viewport', String(width), String(height));
@@ -100,11 +129,38 @@ function play(width, height, order) {
     assert.match(snapshot(), /getting ahead of myself/);
     click('#back');
     click('#choose');
+    assert.equal(browser('get', 'text', '#observation'), 'Ask next door about the porch light');
     click('#observation');
+    checkNeighborStart();
+    // Escape must not leave #neighbor or return to the desk.
     browser('press', 'Escape');
-    browser('press', 'Escape');
-    assert.match(snapshot(), /ask the neighbors/);
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'false');
+    assert.equal(browser('eval', 'document.querySelector("main").hidden'), 'true');
+
+    // Initial playthrough: 1 warm-up -> Fork A (porch light) -> Follow-up A1 -> Exit.
+    click('[data-id="home"]');
+    assert.match(snapshot(), /Doors locked, same as everybody else/);
+    assert.equal(browser('get', 'count', '[data-id="home"]'), '0');
+    assert.equal(browser('get', 'count', '[data-id="hurry"]'), '1');
+    assert.equal(browser('get', 'count', '[data-choice="fork"]'), '2');
+    assert.match(snapshot(), /shuts the door on the other/i);
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"hurry"');
+    checkNeighborBounds();
+
+    click('[data-id="light"]');
+    assert.match(snapshot(), /trash out at dusk\. Then later, pitch black/);
+    assert.equal(browser('get', 'count', '[data-id="tara"]'), '0');
+    assert.equal(browser('get', 'count', '[data-id="hurry"]'), '0');
+    assert.equal(browser('get', 'count', '[data-choice="followup"]'), '2');
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"sound"');
+    checkNeighborBounds();
+
+    const followUpA = width === 1440 ? 'sound' : 'bulb';
+    click(`[data-id="${followUpA}"]`);
+    checkNeighborExit(followUpA === 'sound' ? /car door down the block/ : /barely looked at anyone/);
+
     click('#replay');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
     watchOpening();
     // Skip both optional objects on replay, in another evidence order.
     for (const [index, item] of order.toReversed().entries()) {
@@ -115,8 +171,34 @@ function play(width, height, order) {
     }
     click('#choose');
     click('#observation');
-    assert.match(snapshot(), /ask the neighbors/);
-    console.log(`Passed ${width}×${height}: ${order.join(' → ')} → lead → replay`);
+    checkNeighborStart();
+
+    // Replay playthrough: both warm-ups -> Fork B (saw Tara) -> Follow-up B -> Exit.
+    click('[data-id="hurry"]');
+    assert.match(snapshot(), /Some of us still have to clock in/);
+    assert.equal(browser('get', 'count', '[data-id="hurry"]'), '0');
+    assert.equal(browser('get', 'count', '[data-id="home"]'), '1');
+    assert.equal(browser('get', 'count', '[data-choice="fork"]'), '2');
+    checkNeighborBounds();
+
+    click('[data-id="home"]');
+    assert.match(snapshot(), /Doors locked, same as everybody else/);
+    assert.equal(browser('get', 'count', '[data-choice="warmup"]'), '0');
+    assert.equal(browser('get', 'count', '[data-choice="fork"]'), '2');
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"light"');
+    checkNeighborBounds();
+
+    click('[data-id="tara"]');
+    assert.match(snapshot(), /around six, carrying groceries/);
+    assert.equal(browser('get', 'count', '[data-id="light"]'), '0');
+    assert.equal(browser('get', 'count', '[data-choice="followup"]'), '2');
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"near"');
+    checkNeighborBounds();
+
+    const followUp = width === 1440 ? 'near' : 'rattled';
+    click(`[data-id="${followUp}"]`);
+    checkNeighborExit(followUp === 'near' ? /shadow across the hedge/ : /head down, walking fast/);
+    console.log(`Passed ${width}×${height}: ${order.join(' → ')} → Branch A → replay → Branch B`);
   } finally {
     browser('close');
   }
