@@ -57,6 +57,23 @@
     </footer>
   </main>
 
+  <section id="neighbor" hidden aria-label="Mr. Vance · 20 Birch Lane">
+    <div class="encounter">
+      <div class="portrait" role="img" aria-label="Mr. Vance at the door of 20 Birch Lane">
+        <div class="silhouette" aria-hidden="true"></div>
+      </div>
+      <div class="exchange">
+        <div class="meta">Mr. Vance &ensp;·&ensp; 20 Birch Lane</div>
+        <p id="vance-line" class="speech" aria-live="polite"></p>
+        <p id="vance-exit" class="speech exit" hidden></p>
+        <p id="neighbor-prompt" class="note" hidden></p>
+        <div id="neighbor-choices" class="choices" role="group" aria-label="Questions for Mr. Vance"></div>
+        <p id="neighbor-closing" class="voice" hidden></p>
+        <button class="action" id="replay" hidden>Replay</button>
+      </div>
+    </div>
+  </section>
+
   <dialog aria-label="Evidence">
     <article id="photo" hidden>
       <figure class="paper snapshot">
@@ -126,16 +143,8 @@
     <article id="leads" hidden>
       <h2>What do I follow up on?</h2>
       <button class="option" id="assumption">Why did the Sock Killer pick Tara?</button>
-      <button class="option" id="observation">When was the porch light last working?</button>
+      <button class="option" id="observation">Ask next door about the porch light</button>
       <p class="voice" role="status" id="correction"></p>
-    </article>
-
-    <article id="ending" hidden>
-      <div class="meta">Case 97-4187 &ensp; / &ensp; First lead</div>
-      <h2>The porch light</h2>
-      <p class="voice">Someone wanted that step dark. No. The bulb was loose. That’s all I know.</p>
-      <p class="voice">I’ll ask the neighbors when they last saw it lit.</p>
-      <button class="action" id="replay">Replay</button>
     </article>
     <button class="action" id="back">Back to desk <kbd>Esc</kbd></button>
   </dialog>
