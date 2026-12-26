@@ -119,6 +119,11 @@ const invitation = document.querySelector('#invitation');
 const neighborPrompt = document.querySelector('#neighbor-prompt');
 const neighborChoices = document.querySelector('#neighbor-choices');
 const neighborClosing = document.querySelector('#neighbor-closing');
+const returnToDesk = document.querySelector('#return-to-desk');
+const messages = document.querySelector('#messages');
+const send = document.querySelector('#send');
+const delivery = document.querySelector('#delivery');
+const incoming = document.querySelector('#incoming');
 const replay = document.querySelector('#replay');
 
 const neighborDialogue = {
@@ -205,7 +210,7 @@ function renderNeighbor() {
   invitation.textContent = neighborState.done ? neighborDialogue.invitation : '';
   neighborClosing.hidden = !neighborState.done;
   neighborClosing.textContent = neighborState.done ? neighborDialogue.closing : '';
-  replay.hidden = !neighborState.done;
+  returnToDesk.hidden = !neighborState.done;
   neighbor.classList.toggle('ended', neighborState.done);
 
   if (neighborState.stage === 1) {
@@ -221,7 +226,7 @@ function renderNeighbor() {
 
   neighborChoices.replaceChildren();
   if (neighborState.done) {
-    replay.focus();
+    returnToDesk.focus();
     return;
   }
 
@@ -275,7 +280,7 @@ function resetNeighbor() {
   neighborClosing.textContent = '';
   neighborClosing.hidden = true;
   neighborChoices.replaceChildren();
-  replay.hidden = true;
+  returnToDesk.hidden = true;
   neighbor.classList.remove('ended');
 }
 
@@ -287,8 +292,26 @@ document.querySelector('#observation').addEventListener('click', () => {
   renderNeighbor();
 });
 
-replay.addEventListener('click', () => {
+returnToDesk.addEventListener('click', () => {
   neighbor.hidden = true;
+  messages.hidden = false;
+  send.focus();
+});
+
+send.addEventListener('click', () => {
+  delivery.textContent = 'Sent';
+  send.hidden = true;
+  incoming.hidden = false;
+  replay.hidden = false;
+  replay.focus();
+});
+
+replay.addEventListener('click', () => {
+  messages.hidden = true;
+  delivery.textContent = 'Draft';
+  send.hidden = false;
+  incoming.hidden = true;
+  replay.hidden = true;
   resetNeighbor();
   inspected.clear();
   for (const item of items) item.classList.remove('seen');

@@ -70,8 +70,27 @@
         <p id="neighbor-prompt" class="note" hidden></p>
         <div id="neighbor-choices" class="choices" role="group" aria-label="Questions for Mr. Vance"></div>
         <p id="neighbor-closing" class="voice" hidden></p>
-        <button class="action" id="replay" hidden>Replay</button>
+        <button class="action" id="return-to-desk" hidden>Return to desk</button>
       </div>
+    </div>
+  </section>
+
+  <section id="messages" hidden aria-label="Back at Kos’s desk">
+    <div class="desk" aria-hidden="true">
+      <div class="lake"></div>
+    </div>
+    <div class="inbox">
+      <h2>Text messages &nbsp; / &nbsp; Det. Kos K. Rill</h2>
+      <section id="outgoing">
+        <h3><span id="delivery">Draft</span> · To Detective Jo Vega</h3>
+        <p>Jo, I thought Vance acted suspiciously when I questioned him.</p>
+      </section>
+      <button class="action" id="send" aria-describedby="outgoing">Send</button>
+      <section id="incoming" hidden>
+        <h3>From Lin Shah · Forensics</h3>
+        <p>The lab confirmed it. The DNA on the white sock matched Tara’s.</p>
+      </section>
+      <button class="action" id="replay" aria-describedby="incoming" hidden>Replay</button>
     </div>
   </section>
 
