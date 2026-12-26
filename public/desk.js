@@ -371,6 +371,21 @@ const households = [
     tara: 'Tara waved to me around six. She had a paper sack under one arm and a loaf of bread tucked under her chin.',
     light: 'It was on when I pulled the curtains at seven. I could see the moths going round it.',
   },
+  {
+    id: 'ortiz', name: 'Luis Ortiz', address: '16 Birch Lane',
+    tara: 'Just a silhouette against the front curtains. About her height, I suppose. I couldn’t see a face.',
+    light: 'Dark by nine. I nearly went over to tell them. Then I saw the blue flicker of the TV and figured they were in for the night.',
+  },
+  {
+    id: 'park', name: 'Ellen Park', address: '17 Birch Lane',
+    tara: 'We spoke through the kitchen window. She wanted to borrow my bike in the morning. I left it out for her.',
+    light: 'I can’t see the bulb from here. But there was a strip of light along our fence when I wheeled the bike out, just after eight.',
+  },
+  {
+    id: 'shaw', name: 'Arthur Shaw', address: '19 Birch Lane',
+    tara: 'I was at the bowling alley till half past nine. By the time I got back there wasn’t a soul out on the street.',
+    light: 'My headlights caught the white numbers on her door. When I cut the engine, I couldn’t see them anymore.',
+  },
 ];
 const prompts = [
   ['tara', 'Did you see Tara on Tuesday night?'],
@@ -378,19 +393,22 @@ const prompts = [
 ];
 const notes = new Map();
 
+function interviewed(id) {
+  const note = notes.get(id);
+  return prompts.every(([key]) => note?.[key]);
+}
+
 function showHouses(lastId) {
   interview.hidden = true;
   houses.hidden = false;
   roster.replaceChildren();
   for (const house of households) {
-    const note = notes.get(house.id);
-    const complete = prompts.every(([key]) => note?.[key]);
     const button = document.createElement('button');
     button.className = 'option';
     button.dataset.house = house.id;
     const status = document.createElement('span');
     status.className = 'meta';
-    status.textContent = complete ? 'Interviewed · Review' : note ? 'Resume' : 'Visit';
+    status.textContent = interviewed(house.id) ? 'Interviewed · Review' : notes.has(house.id) ? 'Resume' : 'Visit';
     button.append(`${house.address} · ${house.name}`, status);
     button.addEventListener('click', () => visit(house));
     roster.append(button);
@@ -418,6 +436,7 @@ function visit(house) {
       const button = document.createElement('button');
       button.className = 'option';
       button.dataset.question = key;
+      button.setAttribute('aria-describedby', 'resident');
       button.textContent = prompt;
       button.addEventListener('click', () => {
         notes.set(house.id, { ...notes.get(house.id), [key]: house[key] });
