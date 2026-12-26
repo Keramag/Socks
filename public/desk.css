@@ -371,28 +371,14 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
 }
 
 .portrait {
-  position: relative;
-  width: 100%;
-  max-height: min(68dvh, 26rem);
+  justify-self: center;
+  width: min(100%, 51dvh);
   aspect-ratio: 3 / 4;
   border: 1px solid #d4b48366;
-  background:
-    radial-gradient(ellipse 65% 40% at 50% 18%, #6d512c55, transparent 70%),
-    linear-gradient(180deg, #1b140d 0%, #0b0906 100%);
+  background: #1b140d url('vance.webp') left center / 200% 100% no-repeat;
+  /* Include the border in both frame origins to avoid a subpixel shift. */
+  background-origin: border-box;
   box-shadow: 0 14px 36px #000b, inset 0 0 28px #080503cc;
-  overflow: hidden;
-  display: grid;
-  place-items: end center;
-}
-
-.portrait .silhouette {
-  width: 72%;
-  height: 78%;
-  background:
-    radial-gradient(circle at 50% 24%, #090705 22%, transparent 23%),
-    radial-gradient(ellipse 64% 58% at 50% 92%, #090705 68%, transparent 70%);
-  filter: drop-shadow(0 -2px 12px #d9a75c28);
-  opacity: .9;
 }
 
 #neighbor.ended .portrait { filter: brightness(.65); }
@@ -458,6 +444,11 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] article { animation: lift .22s ease-out; }
   #neighbor .portrait { transition: filter 400ms ease; }
+  .portrait.speaking { animation: talk 300ms steps(1) infinite; }
+  @keyframes talk {
+    0% { background-position-x: 100%; }
+    55%, 100% { background-position-x: 0%; }
+  }
   @keyframes lift {
     from { transform: translateY(3vh) scale(.93); opacity: .3; }
   }

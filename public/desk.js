@@ -113,6 +113,7 @@ document.querySelector('#assumption').addEventListener('click', () => {
 });
 
 const neighbor = document.querySelector('#neighbor');
+const portrait = neighbor.querySelector('.portrait');
 const vanceLine = document.querySelector('#vance-line');
 const vanceExit = document.querySelector('#vance-exit');
 const invitation = document.querySelector('#invitation');
@@ -125,6 +126,54 @@ const send = document.querySelector('#send');
 const delivery = document.querySelector('#delivery');
 const incoming = document.querySelector('#incoming');
 const replay = document.querySelector('#replay');
+
+// Fetch early, but create and resume Web Audio in the player's click.
+const dunBytes = fetch('vance-dun.mp3')
+  .then(response => response.ok ? response.arrayBuffer() : null)
+  .catch(() => null);
+let audio;
+let dun;
+let speech;
+
+async function playDun(signal) {
+  const onset = performance.now();
+  try {
+    audio ??= new AudioContext();
+    const resume = audio.state === 'running' ? null : audio.resume();
+    dun ??= dunBytes.then(bytes => bytes && audio.decodeAudioData(bytes));
+    const [buffer] = await Promise.all([dun, resume]);
+    // Permission and decoding can finish well after the line has started.
+    if (!buffer || signal.aborted || audio.state !== 'running' ||
+        document.hidden || performance.now() - onset > 250) return;
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.start();
+    signal.addEventListener('abort', () => source.stop(), { once: true });
+  } catch {
+    // Audio is optional. Text, choices and mouth timing are independent.
+  }
+}
+
+function stopSpeech() {
+  speech?.abort();
+  portrait.classList.remove('speaking');
+}
+
+async function speak(line, exiting) {
+  stopSpeech();
+  speech = new AbortController();
+  const { signal } = speech;
+  const lines = exiting ? [line, neighborDialogue.exit] : [line];
+  for (const [index, text] of lines.entries()) {
+    if (index && !await hold(200, signal)) return;
+    playDun(signal);
+    portrait.classList.add('speaking');
+    const duration = Math.max(1400, Math.min(3800, text.length * 32));
+    if (!await hold(duration, signal)) return;
+    portrait.classList.remove('speaking');
+  }
+}
 
 const neighborDialogue = {
   opening: 'Look, Detective, I already told the uniforms—I’m late for a double shift. Make it quick.',
@@ -203,6 +252,7 @@ function addChoice(label, kind, id, onSelect) {
 }
 
 function renderNeighbor() {
+  speak(neighborState.line, neighborState.done);
   vanceLine.textContent = neighborState.line;
   vanceExit.hidden = !neighborState.done;
   vanceExit.textContent = neighborState.done ? neighborDialogue.exit : '';
@@ -265,6 +315,7 @@ function renderNeighbor() {
 }
 
 function resetNeighbor() {
+  stopSpeech();
   neighborState.stage = 0;
   neighborState.askedWarmups.clear();
   neighborState.branch = null;
@@ -293,6 +344,7 @@ document.querySelector('#observation').addEventListener('click', () => {
 });
 
 returnToDesk.addEventListener('click', () => {
+  stopSpeech();
   neighbor.hidden = true;
   messages.hidden = false;
   send.focus();
