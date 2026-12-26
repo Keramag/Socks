@@ -116,14 +116,24 @@
         <p class="meta">Case 97-4187 &ensp;·&ensp; Field notes</p>
         <h2>Birch Lane</h2>
         <p class="voice">Who saw Tara on Tuesday night?</p>
-        <div id="roster" role="group" aria-label="Choose a house"></div>
-        <button class="action" id="replay" hidden>Replay</button>
+        <div id="roster" role="group" aria-label="Visit or choose neighbors"></div>
+        <div role="status">
+          <p id="selection" class="speech"></p>
+          <p id="guidance"></p>
+        </div>
+        <button class="action" id="confirm-pair" aria-describedby="selection guidance" disabled>Confirm invitations</button>
       </div>
       <div id="interview" hidden>
         <p class="meta" id="address"></p>
         <h2 id="resident"></h2>
         <div id="questions" aria-labelledby="resident" role="group" aria-live="polite"></div>
         <button class="action" id="back-to-houses">Back to Birch Lane</button>
+      </div>
+      <div id="ending" hidden>
+        <p class="meta">Case 97-4187 &ensp;·&ensp; Birch Lane</p>
+        <h2>Invitations confirmed</h2>
+        <p class="voice" id="summary"></p>
+        <button class="action" id="replay" aria-describedby="summary" hidden>Replay</button>
       </div>
     </div>
   </section>
