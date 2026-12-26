@@ -125,6 +125,7 @@ const messages = document.querySelector('#messages');
 const send = document.querySelector('#send');
 const delivery = document.querySelector('#delivery');
 const incoming = document.querySelector('#incoming');
+const continueButton = document.querySelector('#continue');
 const replay = document.querySelector('#replay');
 
 // Fetch early, but create and resume Web Audio in the player's click.
@@ -354,15 +355,100 @@ send.addEventListener('click', () => {
   delivery.textContent = 'Sent';
   send.hidden = true;
   incoming.hidden = false;
+  continueButton.hidden = false;
+  continueButton.focus();
+});
+
+const neighborhood = document.querySelector('#neighborhood');
+const houses = document.querySelector('#houses');
+const roster = document.querySelector('#roster');
+const interview = document.querySelector('#interview');
+const questions = document.querySelector('#questions');
+const backToHouses = document.querySelector('#back-to-houses');
+const households = [
+  {
+    id: 'bell', name: 'Ruth Bell', address: '15 Birch Lane',
+    tara: 'Tara waved to me around six. She had a paper sack under one arm and a loaf of bread tucked under her chin.',
+    light: 'It was on when I pulled the curtains at seven. I could see the moths going round it.',
+  },
+];
+const prompts = [
+  ['tara', 'Did you see Tara on Tuesday night?'],
+  ['light', 'What about her porch light?'],
+];
+const notes = new Map();
+
+function showHouses(lastId) {
+  interview.hidden = true;
+  houses.hidden = false;
+  roster.replaceChildren();
+  for (const house of households) {
+    const note = notes.get(house.id);
+    const complete = prompts.every(([key]) => note?.[key]);
+    const button = document.createElement('button');
+    button.className = 'option';
+    button.dataset.house = house.id;
+    const status = document.createElement('span');
+    status.className = 'meta';
+    status.textContent = complete ? 'Interviewed · Review' : note ? 'Resume' : 'Visit';
+    button.append(`${house.address} · ${house.name}`, status);
+    button.addEventListener('click', () => visit(house));
+    roster.append(button);
+    if (house.id === lastId) button.focus();
+  }
+  if (!lastId) roster.firstElementChild.focus();
+}
+
+function visit(house) {
+  houses.hidden = true;
+  interview.hidden = false;
+  document.querySelector('#address').textContent = house.address;
+  document.querySelector('#resident').textContent = house.name;
+  questions.replaceChildren();
+  for (const [key, prompt] of prompts) {
+    const answer = notes.get(house.id)?.[key];
+    if (answer) {
+      const question = document.createElement('h3');
+      question.textContent = prompt;
+      const response = document.createElement('p');
+      response.className = 'speech';
+      response.textContent = `“${answer}”`;
+      questions.append(question, response);
+    } else {
+      const button = document.createElement('button');
+      button.className = 'option';
+      button.dataset.question = key;
+      button.textContent = prompt;
+      button.addEventListener('click', () => {
+        notes.set(house.id, { ...notes.get(house.id), [key]: house[key] });
+        visit(house);
+      });
+      questions.append(button);
+    }
+  }
+  backToHouses.onclick = () => showHouses(house.id);
+  (questions.querySelector('button') ?? backToHouses).focus();
+}
+
+continueButton.addEventListener('click', () => {
+  messages.hidden = true;
+  neighborhood.hidden = false;
   replay.hidden = false;
-  replay.focus();
+  for (const house of households) {
+    if (house.initialNote) notes.set(house.id, house.initialNote);
+  }
+  showHouses();
 });
 
 replay.addEventListener('click', () => {
-  messages.hidden = true;
+  neighborhood.hidden = true;
+  notes.clear();
+  roster.replaceChildren();
+  questions.replaceChildren();
   delivery.textContent = 'Draft';
   send.hidden = false;
   incoming.hidden = true;
+  continueButton.hidden = true;
   replay.hidden = true;
   resetNeighbor();
   inspected.clear();

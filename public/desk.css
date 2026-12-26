@@ -441,6 +441,58 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
 
 #return-to-desk { margin-top: clamp(12px, 2.2vh, 20px); }
 
+#neighborhood:not([hidden]) {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  padding: 5vh 7vw;
+  background: radial-gradient(ellipse at 19% 77%, #ae8155, #464644 25%, #1c272a 52%, #0c1114 86%);
+}
+
+.street {
+  position: absolute;
+  z-index: -2;
+  bottom: 0;
+  width: 100%;
+  height: 45vw;
+  max-height: 75dvh;
+}
+
+#neighborhood::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 12%, #090e10f5 54%),
+    linear-gradient(transparent 65%, #070a0ce6);
+}
+
+.field-notes {
+  justify-self: end;
+  width: min(52vw, 40rem);
+}
+
+.field-notes .meta { color: #e6b86a; }
+.field-notes h2 { margin: 1.2vh 0; font: normal clamp(38px, 6.4vh, 62px) Georgia, serif; }
+.field-notes .voice { margin: 0; color: #ead2a9; }
+#roster, #questions { margin: 3vh 0 1.5vh; }
+
+.field-notes .option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  padding: clamp(14px, 2.5vh, 25px) 10px;
+  font-size: clamp(18px, 2.5vh, 24px);
+  text-align: left;
+}
+
+#questions h3 { font: italic clamp(18px, 2.5vh, 24px) Georgia, serif; color: #e6b86a; }
+#questions .speech { margin: 1vh 0 3vh; }
+#questions button + h3 { margin-top: 3vh; }
+
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] article { animation: lift .22s ease-out; }
   #neighbor .portrait { transition: filter 400ms ease; }
