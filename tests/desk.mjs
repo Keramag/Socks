@@ -159,8 +159,14 @@ function play(width, height, order) {
   }
 
   function startReplay() {
-    click('#replay');
+    for (let i = 0; i < 4 && evaluate('document.activeElement.id') !== 'replay'; i++) {
+      browser('press', 'Tab');
+    }
+    checkScene('#houses', '#replay');
+    browser('press', 'Enter');
     assert.doesNotMatch(snapshot(), endingText);
+    assert.equal(evaluate('document.querySelector("#neighborhood").hidden'), true);
+    assert.equal(browser('get', 'count', '#roster button, #questions > *'), '0');
     assert.equal(browser('get', 'count', '#messages[hidden] #incoming[hidden]'), '1');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
     assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
@@ -223,7 +229,77 @@ function play(width, height, order) {
     return screen;
   }
 
-  function finishAtDesk() {
+  function checkScene(panel, focus) {
+    assert.equal(evaluate(`(() => {
+      const active = document.activeElement;
+      return active.matches('${focus}') && active.checkVisibility() &&
+        active.closest('${panel}') && !document.querySelector('dialog').open &&
+        ['#evening', 'main', '#messages', '#neighbor', '${panel === '#houses' ? '#interview' : '#houses'}']
+          .every(selector => document.querySelector(selector).hidden) &&
+        [...document.querySelectorAll('${panel} *')].filter(el => el.checkVisibility()).every(el => {
+          const box = el.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth &&
+            el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
+        });
+    })()`), true, `expected a readable ${panel} with focus on ${focus}`);
+  }
+
+  function visitNeighborhood(reverse) {
+    const accounts = [
+      ['bell', 'Ruth Bell', /paper sack/, /moths/],
+      ['ortiz', 'Luis Ortiz', /silhouette/, /Dark by nine/],
+      ['park', 'Ellen Park', /borrow my bike/, /strip of light/],
+      ['shaw', 'Arthur Shaw', /bowling alley/, /headlights/],
+    ];
+    checkScene('#houses', '[data-house=bell]');
+    const list = snapshot();
+    assert.equal(list.match(/button ".*? VISIT"/g)?.length, accounts.length);
+    assert.doesNotMatch(list, /Vance|DNA|Interviewed|Resume/i);
+    assert.equal(browser('get', 'count', '#roster button'), String(accounts.length));
+    for (const [i, [id, name, tara, light]] of (reverse ? accounts.toReversed() : accounts).entries()) {
+      const house = `[data-house=${id}]`;
+      const lightFirst = i % 2 === 1;
+      const remaining = lightFirst ? '[data-question=tara]' : '[data-question=light]';
+      click(house);
+      checkScene('#interview', '[data-question=tara]');
+      assert.equal(browser('get', 'text', '#resident'), name);
+      assert.equal(browser('get', 'count', '#questions button'), '2');
+      if (lightFirst) browser('press', 'Tab');
+      browser('press', 'Enter');
+      checkScene('#interview', remaining);
+      const partial = snapshot();
+      assert.match(partial, lightFirst ? light : tara);
+      assert.doesNotMatch(partial, lightFirst ? tara : light);
+      if (i === 0) {
+        browser('press', 'Tab');
+        browser('press', 'Enter');
+        checkScene('#houses', house);
+        assert.match(snapshot(), /resume/i);
+        assert.doesNotMatch(snapshot(), /interviewed/i);
+        browser('press', 'Enter');
+        checkScene('#interview', remaining);
+      }
+      browser('press', 'Enter');
+      checkScene('#interview', '#back-to-houses');
+      const both = browser('get', 'text', '#questions');
+      assert.match(both, tara);
+      assert.match(both, light);
+      browser('press', 'Enter');
+      checkScene('#houses', house);
+      browser('press', 'Enter');
+      checkScene('#interview', '#back-to-houses');
+      assert.equal(browser('get', 'count', '#questions button'), '0');
+      assert.equal(browser('get', 'text', '#questions'), both);
+      browser('press', 'Enter');
+      browser('press', 's');
+      checkScene('#houses', house);
+      assert.equal(evaluate(`[...document.querySelectorAll('#roster button')]
+        .filter(el => el.textContent.includes('Interviewed')).length`), i + 1);
+    }
+    checkQuiet();
+  }
+
+  function finishAtDesk(reverse) {
     browser('press', 'Enter');
     checkQuiet();
     browser('press', 'Escape');
@@ -232,12 +308,14 @@ function play(width, height, order) {
     assert.match(draft, /Draft · To Detective Jo Vega.*Jo, I thought Vance acted suspiciously when I questioned him\./s);
     assert.doesNotMatch(draft, /Lin Shah|DNA|Replay/i);
     browser('press', 'Enter');
-    const result = checkMessages('replay', 'incoming');
+    const result = checkMessages('continue', 'incoming');
     assert.match(result, /Sent · To Detective Jo Vega.*Jo, I thought Vance acted suspiciously when I questioned him\..*From Lin Shah · Forensics.*The lab confirmed it\. The DNA on the white sock matched Tara’s\./s);
     assert.equal(result.match(/acted suspiciously/g).length, 1);
     assert.equal(result.match(/DNA on the white sock/g).length, 1);
     assert.equal(browser('get', 'count', '#replay'), '1');
     checkQuiet();
+    browser('press', 'Enter');
+    visitNeighborhood(reverse);
   }
 
   try {
@@ -302,7 +380,7 @@ function play(width, height, order) {
     click(`[data-id="${followUpA}"]`);
     if (!reduced) checkSpokenExit();
     checkNeighborExit(followUpA === 'sound' ? /car door down the block/ : /barely looked at anyone/);
-    finishAtDesk();
+    finishAtDesk(false);
 
     startReplay();
     watchOpening(width === 1440 ? 'dark' : undefined);
@@ -349,7 +427,7 @@ function play(width, height, order) {
     click(`[data-id="${followUp}"]`);
     checkSpokenExit();
     checkNeighborExit(followUp === 'near' ? /shadow across the hedge/ : /head down, walking fast/);
-    finishAtDesk();
+    finishAtDesk(true);
 
     if (width === 1280) {
       // Start another run before the skipped intro's first caption would expire.
@@ -358,11 +436,14 @@ function play(width, height, order) {
       browser('eval', `(async () => { for (const selector of [
         '[data-item=photo]', '#back', '[data-item=report]', '#back', '[data-item=clipping]', '#back',
         '#choose', '#observation', '[data-id=home]', '[data-id=light]', '[data-id=sound]',
-        '#return-to-desk', '#send', '#replay',
+        '#return-to-desk', '#send', '#continue',
       ]) {
         document.querySelector(selector).click();
         await new Promise(resolve => setTimeout(resolve, 10));
       } })()`);
+      checkScene('#houses', '[data-house=bell]');
+      assert.doesNotMatch(snapshot(), /Interviewed|Resume/i);
+      startReplay();
       cueCount += 4;
       assert.equal(evaluate('cues.slice(-4).every(c => c.stopped)'), true);
       checkQuiet();

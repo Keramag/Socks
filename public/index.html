@@ -89,7 +89,42 @@
         <h3>From Lin Shah · Forensics</h3>
         <p>The lab confirmed it. The DNA on the white sock matched Tara’s.</p>
       </section>
-      <button class="action" id="replay" aria-describedby="incoming" hidden>Replay</button>
+      <button class="action" id="continue" aria-describedby="incoming" hidden>Continue</button>
+    </div>
+  </section>
+
+  <section id="neighborhood" hidden aria-label="Birch Lane">
+    <svg class="street" aria-hidden="true" viewBox="0 0 900 310" preserveAspectRatio="xMinYMax slice">
+      <defs>
+        <g id="house">
+          <path d="M0 130V40L50 0l32 26V9h10v25l12 9h-5v87Z"/>
+          <path d="M22 82h16v23H22zM65 82h12v23H65zM44 34h12v17H44z" fill="#dbad6c"/>
+          <path d="M30 82v23m-8-14h16m33-9v23m-6-14h12M50 34v17m-6-10h12" stroke="#131717"/>
+        </g>
+      </defs>
+      <g fill="#131717">
+        <use href="#house" transform="translate(416 208) scale(.46)" opacity=".55"/>
+        <use href="#house" transform="translate(335 192) scale(.64)" opacity=".75"/>
+        <use href="#house" transform="translate(217 169) scale(.93)"/>
+        <use href="#house" transform="translate(42 129) scale(1.43)"/>
+        <path d="M0 265l512-6-236 51H0zM900 245l-371 16 203 49h168z"/>
+      </g>
+      <path d="M-5 310V52l18 94 13-38 62-38-57 43-15 58 13 139zm180 0 13-95-9-67-28-30-10-47 15 44 26 24 6-37-23-50 29 49-6 44 8 50 30-45 8-54 15-23-12 26-4 52 47-27-50 34-32 58 4 94z" fill="#0b1010"/>
+    </svg>
+    <div class="field-notes">
+      <div id="houses">
+        <p class="meta">Case 97-4187 &ensp;·&ensp; Field notes</p>
+        <h2>Birch Lane</h2>
+        <p class="voice">Who saw Tara on Tuesday night?</p>
+        <div id="roster" role="group" aria-label="Choose a house"></div>
+        <button class="action" id="replay" hidden>Replay</button>
+      </div>
+      <div id="interview" hidden>
+        <p class="meta" id="address"></p>
+        <h2 id="resident"></h2>
+        <div id="questions" aria-labelledby="resident" role="group" aria-live="polite"></div>
+        <button class="action" id="back-to-houses">Back to Birch Lane</button>
+      </div>
     </div>
   </section>
 
