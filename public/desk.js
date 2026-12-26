@@ -15,42 +15,61 @@ const caption = evening.querySelector('figcaption');
 const desk = document.querySelector('main');
 
 // Count screen time so switching tabs can't run down a caption in the background.
-function hold(milliseconds) {
+function hold(milliseconds, signal) {
   return new Promise(resolve => {
     let previous;
     function tick(now) {
+      if (signal.aborted) return resolve(false);
       if (previous !== undefined) milliseconds -= Math.min(now - previous, 100);
       previous = now;
       if (milliseconds > 0) requestAnimationFrame(tick);
-      else resolve();
+      else resolve(true);
     }
     requestAnimationFrame(tick);
   });
 }
 
 async function playOpening() {
+  const run = new AbortController();
+  const { signal } = run;
+  function finish() {
+    run.abort();
+    sofa.hidden = true;
+    sofa.classList.remove('uncertain');
+    hall.hidden = true;
+    caption.textContent = '';
+    evening.hidden = true;
+    desk.hidden = false;
+    items[0].focus({ focusVisible: false });
+  }
+
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (event.key === 's' || event.key === 'S') finish();
+  }, { signal });
+
   desk.hidden = true;
   evening.hidden = false;
-  sofa.classList.remove('uncertain');
   sofa.hidden = false;
+  if (document.readyState !== 'complete') {
+    await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    if (signal.aborted) return;
+  }
   caption.textContent = 'My niece Tara was watching TV that night.';
-  await hold(3700);
+  if (!await hold(3700, signal)) return;
   sofa.classList.add('uncertain');
   caption.textContent = 'Sorry. The TV was on. I don’t know if she was watching.';
-  await hold(5000);
+  if (!await hold(5000, signal)) return;
   sofa.hidden = true;
   hall.hidden = false;
   caption.textContent = 'By the time I got there, they’d already covered her face.';
-  await hold(4800);
+  if (!await hold(4800, signal)) return;
   hall.hidden = true;
   caption.textContent = '';
-  await hold(1300);
-  evening.hidden = true;
-  desk.hidden = false;
-  items[0].focus({ focusVisible: false });
+  if (await hold(1300, signal)) finish();
 }
 
-window.addEventListener('load', playOpening, { once: true });
+playOpening();
 
 function updateDesk() {
   const ready = inspected.size === items.length;
@@ -96,6 +115,7 @@ document.querySelector('#assumption').addEventListener('click', () => {
 const neighbor = document.querySelector('#neighbor');
 const vanceLine = document.querySelector('#vance-line');
 const vanceExit = document.querySelector('#vance-exit');
+const invitation = document.querySelector('#invitation');
 const neighborPrompt = document.querySelector('#neighbor-prompt');
 const neighborChoices = document.querySelector('#neighbor-choices');
 const neighborClosing = document.querySelector('#neighbor-closing');
@@ -106,6 +126,7 @@ const neighborDialogue = {
   forkWarning: 'One chance on the main question — choosing one shuts the door on the other.',
   followUpWarning: 'One last follow-up before he shuts the door.',
   exit: 'That’s everything I know. Try across the street if you want more.',
+  invitation: 'Kos: “Mr. Vance, could you come in later for questioning?”',
   closing: 'One question always costs another. And Mr. Vance knows more about Tuesday night than he’s saying.',
   warmups: [
     {
@@ -180,6 +201,8 @@ function renderNeighbor() {
   vanceLine.textContent = neighborState.line;
   vanceExit.hidden = !neighborState.done;
   vanceExit.textContent = neighborState.done ? neighborDialogue.exit : '';
+  invitation.hidden = !neighborState.done;
+  invitation.textContent = neighborState.done ? neighborDialogue.invitation : '';
   neighborClosing.hidden = !neighborState.done;
   neighborClosing.textContent = neighborState.done ? neighborDialogue.closing : '';
   replay.hidden = !neighborState.done;
@@ -245,6 +268,8 @@ function resetNeighbor() {
   vanceLine.textContent = '';
   vanceExit.textContent = '';
   vanceExit.hidden = true;
+  invitation.textContent = '';
+  invitation.hidden = true;
   neighborPrompt.textContent = '';
   neighborPrompt.hidden = true;
   neighborClosing.textContent = '';

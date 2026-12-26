@@ -55,8 +55,27 @@ function play(width, height, order) {
     assert.ok(Math.abs(blur - width * vw / 100) < .01, `${selector} expected ${vw}vw blur, got ${filter}`);
     assert.equal(browser('eval', 'getComputedStyle(document.querySelector("#evening figcaption")).filter'), '"none"');
   }
-  const watchOpening = () => {
+  function checkOpeningCleared() {
+    assert.equal(browser('get', 'count', '#evening[hidden] #sofa[hidden]:not(.uncertain), #evening[hidden] #hall[hidden]'), '2');
+    assert.equal(browser('get', 'text', '#evening figcaption'), '');
+  }
+  function checkDeskStart() {
+    checkOpeningCleared();
+    assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"photo"');
+    assert.match(snapshot(), /Kos K\. Rill/);
+    checkProgress(0);
+  }
+  function watchOpening(skipAt) {
     browser('wait', '--text', 'My niece Tara was watching TV');
+    if (skipAt === 'start') {
+      browser('eval', `for (const flag of ['ctrlKey', 'metaKey', 'altKey', 'repeat']) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', [flag]: true }));
+      }`);
+      assert.match(snapshot(), /My niece Tara was watching TV/);
+      browser('press', 's');
+      checkDeskStart();
+      return;
+    }
     checkFocus('#sofa', .34);
     assert.equal(browser('eval', '[...document.images].every(image => image.naturalWidth > 0)'), 'true');
     assert.match(snapshot(), /My niece Tara was watching TV/);
@@ -73,11 +92,16 @@ function play(width, height, order) {
     assert.match(snapshot(), /covered her face/);
     browser('wait', '#evening:has(#sofa[hidden]):has(#hall[hidden])');
     assert.doesNotMatch(snapshot(), /covered her face|Inspect the evidence/);
-    browser('wait', '.desk');
-    assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"photo"');
-    assert.match(snapshot(), /Kos K\. Rill/);
-    checkProgress(0);
-  };
+    if (skipAt === 'dark') browser('press', 'Shift+s');
+    else browser('wait', '.desk');
+    checkDeskStart();
+  }
+
+  function startReplay() {
+    click('#replay');
+    assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
+    assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
+  }
 
   function checkNeighborBounds() {
     assert.equal(browser('eval', 'document.querySelector("#neighbor").scrollHeight <= document.querySelector("#neighbor").clientHeight'), 'true');
@@ -95,12 +119,17 @@ function play(width, height, order) {
     assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"home"');
     assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'true');
     assert.equal(browser('eval', 'document.querySelector("#neighbor-closing").hidden'), 'true');
+    assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
     checkNeighborBounds();
   }
   function checkNeighborExit(followUpPattern) {
     const end = snapshot();
     assert.match(end, followUpPattern);
     assert.match(end, /That’s everything I know\. Try across the street if you want more\./);
+    const invitation = 'Kos: “Mr. Vance, could you come in later for questioning?”';
+    assert.equal(end.split(invitation).length - 1, 1);
+    assert.ok(end.indexOf('That’s everything') < end.indexOf(invitation));
+    assert.ok(end.indexOf(invitation) < end.indexOf('One question always'));
     assert.match(end, /One question always costs another\. And Mr\. Vance knows more about Tuesday night than he’s saying\./);
     assert.equal(browser('get', 'count', '#neighbor-choices button'), '0');
     assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'false');
@@ -111,7 +140,7 @@ function play(width, height, order) {
   try {
     browser('open', url);
     browser('set', 'viewport', String(width), String(height));
-    watchOpening();
+    watchOpening(width === 1280 ? 'start' : undefined);
     for (const [index, item] of order.entries()) {
       if (index === 0 || index === 2) readExtras(index);
       // Reopening never advances the count. Exercise both ways back.
@@ -134,6 +163,8 @@ function play(width, height, order) {
     checkNeighborStart();
     // Escape must not leave #neighbor or return to the desk.
     browser('press', 'Escape');
+    browser('press', 's');
+    assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"home"');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'false');
     assert.equal(browser('eval', 'document.querySelector("main").hidden'), 'true');
 
@@ -159,9 +190,8 @@ function play(width, height, order) {
     click(`[data-id="${followUpA}"]`);
     checkNeighborExit(followUpA === 'sound' ? /car door down the block/ : /barely looked at anyone/);
 
-    click('#replay');
-    assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
-    watchOpening();
+    startReplay();
+    watchOpening(width === 1440 ? 'dark' : undefined);
     // Skip both optional objects on replay, in another evidence order.
     for (const [index, item] of order.toReversed().entries()) {
       click(`[data-item=${item}]`);
@@ -198,6 +228,27 @@ function play(width, height, order) {
     const followUp = width === 1440 ? 'near' : 'rattled';
     click(`[data-id="${followUp}"]`);
     checkNeighborExit(followUp === 'near' ? /shadow across the hedge/ : /head down, walking fast/);
+
+    if (width === 1280) {
+      // Start another run before the skipped intro's first caption would expire.
+      startReplay();
+      watchOpening('start');
+      browser('eval', `for (const selector of [
+        '[data-item=photo]', '#back', '[data-item=report]', '#back', '[data-item=clipping]', '#back',
+        '#choose', '#observation', '[data-id=home]', '[data-id=light]', '[data-id=sound]', '#replay',
+      ]) document.querySelector(selector).click()`);
+      watchOpening('start');
+      click('[data-item=report]');
+      checkDialog('report');
+      click('#back');
+      browser('press', 's');
+      assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"report"');
+      // Neither skipped run may steal focus when its original 14.8 seconds elapse.
+      browser('wait', '16000');
+      assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"report"');
+      checkOpeningCleared();
+      checkProgress(1);
+    }
     console.log(`Passed ${width}×${height}: ${order.join(' → ')} → Branch A → replay → Branch B`);
   } finally {
     browser('close');
