@@ -365,6 +365,11 @@ const roster = document.querySelector('#roster');
 const interview = document.querySelector('#interview');
 const questions = document.querySelector('#questions');
 const backToHouses = document.querySelector('#back-to-houses');
+const selection = document.querySelector('#selection');
+const guidance = document.querySelector('#guidance');
+const confirmPair = document.querySelector('#confirm-pair');
+const ending = document.querySelector('#ending');
+const summary = document.querySelector('#summary');
 const households = [
   {
     id: 'bell', name: 'Ruth Bell', address: '15 Birch Lane',
@@ -392,13 +397,44 @@ const prompts = [
   ['light', 'What about her porch light?'],
 ];
 const notes = new Map();
+const chosen = new Set();
 
 function interviewed(id) {
   const note = notes.get(id);
   return prompts.every(([key]) => note?.[key]);
 }
 
+function selectedNames() {
+  return households.filter(({ id }) => chosen.has(id) && interviewed(id)).map(house => house.name);
+}
+
+function updateSelection() {
+  const names = selectedNames();
+  for (const button of roster.querySelectorAll('[data-pick]')) {
+    const selected = chosen.has(button.dataset.pick);
+    button.disabled = !selected && chosen.size >= 2;
+    button.classList.toggle('selected', selected);
+    button.textContent = selected ? 'Remove' : 'Choose';
+  }
+  selection.textContent = [`${names.length} of 2 chosen`, ...names].join(' · ');
+  confirmPair.disabled = chosen.size !== 2 || names.length !== 2;
+  guidance.textContent = confirmPair.disabled
+    ? 'Ask both questions, then choose two neighbors to invite this round.'
+    : 'Remove a name to change your pair. Confirm to lock in both invitations.';
+}
+
+confirmPair.addEventListener('click', () => {
+  const names = selectedNames();
+  if (houses.hidden || chosen.size !== 2 || names.length !== 2) return;
+  houses.hidden = true;
+  ending.hidden = false;
+  summary.textContent = `I’ve invited ${names[0]} and ${names[1]} for questioning this round.`;
+  replay.hidden = false;
+  replay.focus();
+});
+
 function showHouses(lastId) {
+  if (!ending.hidden) return;
   interview.hidden = true;
   houses.hidden = false;
   roster.replaceChildren();
@@ -406,18 +442,34 @@ function showHouses(lastId) {
     const button = document.createElement('button');
     button.className = 'option';
     button.dataset.house = house.id;
+    button.id = `house-${house.id}`;
     const status = document.createElement('span');
     status.className = 'meta';
     status.textContent = interviewed(house.id) ? 'Interviewed · Review' : notes.has(house.id) ? 'Resume' : 'Visit';
     button.append(`${house.address} · ${house.name}`, status);
     button.addEventListener('click', () => visit(house));
     roster.append(button);
+    if (interviewed(house.id)) {
+      const pick = document.createElement('button');
+      pick.className = 'meta';
+      pick.dataset.pick = house.id;
+      pick.setAttribute('aria-describedby', button.id);
+      pick.addEventListener('click', () => {
+        if (houses.hidden || !interviewed(house.id)) return;
+        if (chosen.has(house.id)) chosen.delete(house.id);
+        else if (chosen.size < 2) chosen.add(house.id);
+        updateSelection();
+      });
+      roster.append(pick);
+    }
     if (house.id === lastId) button.focus();
   }
+  updateSelection();
   if (!lastId) roster.firstElementChild.focus();
 }
 
 function visit(house) {
+  if (!ending.hidden) return;
   houses.hidden = true;
   interview.hidden = false;
   document.querySelector('#address').textContent = house.address;
@@ -452,7 +504,6 @@ function visit(house) {
 continueButton.addEventListener('click', () => {
   messages.hidden = true;
   neighborhood.hidden = false;
-  replay.hidden = false;
   for (const house of households) {
     if (house.initialNote) notes.set(house.id, house.initialNote);
   }
@@ -462,7 +513,11 @@ continueButton.addEventListener('click', () => {
 replay.addEventListener('click', () => {
   neighborhood.hidden = true;
   notes.clear();
+  chosen.clear();
+  ending.hidden = true;
+  summary.textContent = '';
   roster.replaceChildren();
+  updateSelection();
   questions.replaceChildren();
   delivery.textContent = 'Draft';
   send.hidden = false;

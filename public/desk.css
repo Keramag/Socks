@@ -489,6 +489,28 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
   text-align: left;
 }
 
+#roster {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-bottom: 1px solid #ebd6b570;
+}
+
+#roster .option { grid-column: 1 / -1; border-bottom: none; }
+#roster .option:has(+ [data-pick]) { grid-column: 1; }
+#roster [data-pick] {
+  width: 6rem;
+  border-top: 1px solid #ebd6b570;
+  background: #e6b86a15;
+}
+#roster .selected { color: #151718; background: #e6b86a; }
+#roster [data-pick]:enabled:hover { background: #ffe4a9; color: #151718; }
+#roster button:focus-visible { outline-offset: -3px; }
+#roster .selected:focus-visible { outline-color: #151718; }
+#guidance { margin-top: .5em; color: #ead2a9; }
+#neighborhood button:disabled { opacity: .55; cursor: default; }
+#confirm-pair:disabled { background: none; }
+#ending .voice { margin: 3vh 0; }
+
 #questions h3 { font: italic clamp(18px, 2.5vh, 24px) Georgia, serif; color: #e6b86a; }
 #questions .speech { margin: 1vh 0 3vh; }
 #questions button + h3 { margin-top: 3vh; }

@@ -159,14 +159,15 @@ function play(width, height, order) {
   }
 
   function startReplay() {
-    for (let i = 0; i < 4 && evaluate('document.activeElement.id') !== 'replay'; i++) {
-      browser('press', 'Tab');
-    }
-    checkScene('#houses', '#replay');
+    checkScene('#ending', '#replay');
+    assert.equal(browser('get', 'attr', '#replay', 'aria-describedby'), 'summary');
     browser('press', 'Enter');
     assert.doesNotMatch(snapshot(), endingText);
     assert.equal(evaluate('document.querySelector("#neighborhood").hidden'), true);
     assert.equal(browser('get', 'count', '#roster button, #questions > *'), '0');
+    assert.equal(browser('get', 'text', '#summary'), '');
+    assert.equal(browser('get', 'text', '#selection'), '0 of 2 chosen');
+    assert.equal(evaluate('notes.size + chosen.size'), 0);
     assert.equal(browser('get', 'count', '#messages[hidden] #incoming[hidden]'), '1');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
     assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
@@ -234,7 +235,8 @@ function play(width, height, order) {
       const active = document.activeElement;
       return active.matches('${focus}') && active.checkVisibility() &&
         active.closest('${panel}') && !document.querySelector('dialog').open &&
-        ['#evening', 'main', '#messages', '#neighbor', '${panel === '#houses' ? '#interview' : '#houses'}']
+        ['#evening', 'main', '#messages', '#neighbor', '#interview', '#houses', '#ending']
+          .filter(selector => selector !== '${panel}')
           .every(selector => document.querySelector(selector).hidden) &&
         [...document.querySelectorAll('${panel} *')].filter(el => el.checkVisibility()).every(el => {
           const box = el.getBoundingClientRect();
@@ -242,6 +244,30 @@ function play(width, height, order) {
             el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
         });
     })()`), true, `expected a readable ${panel} with focus on ${focus}`);
+  }
+
+  function checkSelection(...names) {
+    const text = browser('get', 'text', '#selection');
+    assert.ok(text.startsWith(`${names.length} of 2 chosen`));
+    for (const name of names) assert.ok(text.includes(name));
+    assert.equal(browser('get', 'count', '#roster .selected'), String(names.length));
+    assert.equal(evaluate('confirmPair.disabled'), names.length !== 2);
+    assert.doesNotMatch(snapshot(), /Replay|Invitations confirmed/i);
+  }
+
+  function checkConfirmation(...names) {
+    click('#confirm-pair');
+    checkScene('#ending', '#replay');
+    const end = snapshot();
+    assert.equal(end.match(/button "/g)?.length, 1);
+    assert.match(end, /Invitations confirmed.*for questioning this round/s);
+    for (const name of names) assert.ok(end.includes(name));
+    // Hidden controls and navigation keys cannot reopen editing or change the pair.
+    browser('eval', `for (const el of document.querySelectorAll('#houses button, #back-to-houses')) el.click()`);
+    browser('press', 'Escape');
+    browser('press', 's');
+    checkScene('#ending', '#replay');
+    assert.equal(snapshot(), end);
   }
 
   function visitNeighborhood(reverse) {
@@ -256,7 +282,11 @@ function play(width, height, order) {
     assert.equal(list.match(/button ".*? VISIT"/g)?.length, accounts.length);
     assert.doesNotMatch(list, /Vance|DNA|Interviewed|Resume/i);
     assert.equal(browser('get', 'count', '#roster button'), String(accounts.length));
-    for (const [i, [id, name, tara, light]] of (reverse ? accounts.toReversed() : accounts).entries()) {
+    assert.equal(browser('get', 'count', '[data-pick]'), '0');
+    checkSelection();
+    const visits = reverse ? accounts.toReversed() : accounts.slice(0, 2);
+    const [[first, a], [, b], [, c] = []] = visits;
+    for (const [i, [id, name, tara, light]] of visits.entries()) {
       const house = `[data-house=${id}]`;
       const lightFirst = i % 2 === 1;
       const remaining = lightFirst ? '[data-question=tara]' : '[data-question=light]';
@@ -276,6 +306,8 @@ function play(width, height, order) {
         checkScene('#houses', house);
         assert.match(snapshot(), /resume/i);
         assert.doesNotMatch(snapshot(), /interviewed/i);
+        assert.equal(browser('get', 'count', '[data-pick]'), '0');
+        checkSelection();
         browser('press', 'Enter');
         checkScene('#interview', remaining);
       }
@@ -295,7 +327,42 @@ function play(width, height, order) {
       checkScene('#houses', house);
       assert.equal(evaluate(`[...document.querySelectorAll('#roster button')]
         .filter(el => el.textContent.includes('Interviewed')).length`), i + 1);
+      assert.equal(browser('get', 'count', '[data-pick]'), String(i + 1));
+      const pick = `[data-pick=${id}]`;
+      if (i < 2) {
+        browser('press', 'Tab');
+        checkScene('#houses', pick);
+        browser('press', 'Enter');
+        checkSelection(...(i ? [a, b] : [a]));
+      } else if (i === 2) {
+        checkSelection(a, b);
+        assert.equal(browser('get', 'count', pick + ':disabled'), '1');
+        browser('eval', `document.querySelector('${pick}').dispatchEvent(new MouseEvent('click'))`);
+        checkSelection(a, b);
+        click(`[data-pick=${first}]`);
+        checkSelection(b);
+        click(pick);
+        checkSelection(b, c);
+      }
     }
+    if (!reverse) {
+      // Exercise the guard independently of disabled buttons, including stale notes.
+      assert.equal(evaluate(`(() => {
+        notes.set('vance', notes.get('bell'));
+        for (const ids of [[], ['bell'], ['bell','bell'], ['bell','park'],
+          ['bell','vance'], ['bell','ortiz','vance']]) {
+          chosen.clear();
+          for (const id of ids) chosen.add(id);
+          confirmPair.click();
+          if (!ending.hidden) return false;
+        }
+        notes.delete('vance');
+        chosen.delete('vance');
+        return true;
+      })()`), true);
+    }
+    checkSelection(b, reverse ? c : a);
+    checkConfirmation(b, reverse ? c : a);
     checkQuiet();
   }
 
@@ -443,6 +510,14 @@ function play(width, height, order) {
       } })()`);
       checkScene('#houses', '[data-house=bell]');
       assert.doesNotMatch(snapshot(), /Interviewed|Resume/i);
+      checkSelection();
+      browser('eval', `for (const id of ['bell', 'ortiz']) {
+        for (const selector of ['[data-house=' + id + ']', '[data-question=tara]',
+          '[data-question=light]', '#back-to-houses', '[data-pick=' + id + ']']) {
+          document.querySelector(selector).click();
+        }
+      }`);
+      checkConfirmation('Ruth Bell', 'Luis Ortiz');
       startReplay();
       cueCount += 4;
       assert.equal(evaluate('cues.slice(-4).every(c => c.stopped)'), true);
