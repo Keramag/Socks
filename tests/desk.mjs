@@ -22,14 +22,18 @@ function play(width, height, order) {
   }
   const click = selector => browser('click', selector);
   const snapshot = () => browser('snapshot');
+  const endingText = /acted suspiciously|DNA on the white sock|\bReplay\b/i;
   function checkProgress(count) {
     const desk = snapshot();
+    assert.doesNotMatch(desk, endingText);
     assert.match(desk, count === 3 ? /choose a lead/i : new RegExp(`${count} of 3`, 'i'));
     if (count < 3) assert.doesNotMatch(desk, /choose a lead/i);
     assert.equal(browser('get', 'count', '.seen'), String(count));
   }
   function checkDialog(item) {
-    assert.match(snapshot(), details[item]);
+    const inspection = snapshot();
+    assert.match(inspection, details[item]);
+    assert.doesNotMatch(inspection, endingText);
     assert.equal(browser('eval', 'document.activeElement.id'), '"back"');
     assert.equal(browser('eval', 'document.querySelector("dialog").scrollHeight <= document.querySelector("dialog").clientHeight'), 'true');
     assert.equal(browser('eval', 'document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth'), 'true');
@@ -99,6 +103,8 @@ function play(width, height, order) {
 
   function startReplay() {
     click('#replay');
+    assert.doesNotMatch(snapshot(), endingText);
+    assert.equal(browser('get', 'count', '#messages[hidden] #incoming[hidden]'), '1');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
     assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
   }
@@ -132,9 +138,42 @@ function play(width, height, order) {
     assert.ok(end.indexOf(invitation) < end.indexOf('One question always'));
     assert.match(end, /One question always costs another\. And Mr\. Vance knows more about Tuesday night than he’s saying\./);
     assert.equal(browser('get', 'count', '#neighbor-choices button'), '0');
-    assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'false');
-    assert.equal(browser('eval', 'document.activeElement.id'), '"replay"');
+    assert.doesNotMatch(end, endingText);
+    assert.match(end, /button "return to desk"/i);
+    assert.equal(browser('eval', 'document.activeElement.id'), '"return-to-desk"');
     checkNeighborBounds();
+  }
+
+  function checkMessages(action, description) {
+    const screen = snapshot();
+    assert.doesNotMatch(screen, /Choose a lead|Family photo|Laptop|Return to desk/i);
+    assert.equal(screen.match(/button "/g)?.length, 1);
+    assert.equal(browser('eval', 'document.activeElement.id'), JSON.stringify(action));
+    assert.equal(browser('get', 'attr', '#' + action, 'aria-describedby'), description);
+    assert.equal(browser('eval', `['main', '#neighbor', 'dialog'].every(selector =>
+      !document.querySelector(selector).getClientRects().length)`), 'true');
+    assert.equal(browser('eval', `[...document.querySelectorAll('#messages .inbox, #messages section, #messages button')]
+      .filter(el => !el.hidden).every(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.top >= 0 && rect.left >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth
+          && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
+      })`), 'true');
+    return screen;
+  }
+
+  function finishAtDesk() {
+    browser('press', 'Enter');
+    browser('press', 'Escape');
+    browser('press', 's');
+    const draft = checkMessages('send', 'outgoing');
+    assert.match(draft, /Draft · To Detective Jo Vega.*Jo, I thought Vance acted suspiciously when I questioned him\./s);
+    assert.doesNotMatch(draft, /Lin Shah|DNA|Replay/i);
+    browser('press', 'Enter');
+    const result = checkMessages('replay', 'incoming');
+    assert.match(result, /Sent · To Detective Jo Vega.*Jo, I thought Vance acted suspiciously when I questioned him\..*From Lin Shah · Forensics.*The lab confirmed it\. The DNA on the white sock matched Tara’s\./s);
+    assert.equal(result.match(/acted suspiciously/g).length, 1);
+    assert.equal(result.match(/DNA on the white sock/g).length, 1);
+    assert.equal(browser('get', 'count', '#replay'), '1');
   }
 
   try {
@@ -189,6 +228,7 @@ function play(width, height, order) {
     const followUpA = width === 1440 ? 'sound' : 'bulb';
     click(`[data-id="${followUpA}"]`);
     checkNeighborExit(followUpA === 'sound' ? /car door down the block/ : /barely looked at anyone/);
+    finishAtDesk();
 
     startReplay();
     watchOpening(width === 1440 ? 'dark' : undefined);
@@ -228,6 +268,7 @@ function play(width, height, order) {
     const followUp = width === 1440 ? 'near' : 'rattled';
     click(`[data-id="${followUp}"]`);
     checkNeighborExit(followUp === 'near' ? /shadow across the hedge/ : /head down, walking fast/);
+    finishAtDesk();
 
     if (width === 1280) {
       // Start another run before the skipped intro's first caption would expire.
@@ -235,7 +276,8 @@ function play(width, height, order) {
       watchOpening('start');
       browser('eval', `for (const selector of [
         '[data-item=photo]', '#back', '[data-item=report]', '#back', '[data-item=clipping]', '#back',
-        '#choose', '#observation', '[data-id=home]', '[data-id=light]', '[data-id=sound]', '#replay',
+        '#choose', '#observation', '[data-id=home]', '[data-id=light]', '[data-id=sound]',
+        '#return-to-desk', '#send', '#replay',
       ]) document.querySelector(selector).click()`);
       watchOpening('start');
       click('[data-item=report]');

@@ -48,7 +48,7 @@ button:focus-visible { outline: 2px solid #ffe4a9; outline-offset: 4px; }
   text-align: center;
 }
 
-main:not([hidden]) {
+main:not([hidden]), #messages:not([hidden]) {
   height: 100dvh;
   display: grid;
   place-items: center;
@@ -268,6 +268,23 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
 .inbox section { margin-top: 2vh; padding-top: 2vh; border-top: 1px solid #75ac97; }
 .inbox h3 { color: #96dfc5; font-size: 1em; margin-bottom: .6vh; }
 
+#messages .desk {
+  position: absolute;
+  z-index: -1;
+  filter: brightness(.5);
+}
+
+#messages .inbox {
+  width: min(90vw, 34rem);
+  box-shadow: 0 12px 40px #000b;
+  text-wrap: balance;
+}
+
+#messages .action {
+  margin-top: 2vh;
+  border-color: #75ac97;
+}
+
 .snapshot {
   width: min(100%, 83vh);
   padding: 1.8vh;
@@ -436,7 +453,7 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
   text-wrap: pretty;
 }
 
-#replay { margin-top: clamp(12px, 2.2vh, 20px); }
+#return-to-desk { margin-top: clamp(12px, 2.2vh, 20px); }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] article { animation: lift .22s ease-out; }
