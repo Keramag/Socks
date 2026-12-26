@@ -2,7 +2,7 @@
 # Run in the image's copy of public/. CSS resolves its relative URLs against
 # the stylesheet, so the preload and all three views share one artwork URL.
 set -eu
-set -- *.css *.js *.webp
+set -- *.css *.js *.webp *.mp3
 files=$(sha256sum "$@")
 digest=$(printf '%s\n' "$files" | sha256sum)
 assets="assets-${digest%% *}"

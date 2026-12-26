@@ -18,7 +18,7 @@ const port = portProbe.address().port;
 portProbe.close();
 const origin = `http://127.0.0.1:${port}`;
 const recovery = '/?desk=kos';
-const assets = ['desk.webp', 'desk.css', 'desk.js', 'evening.webp', 'hall.webp'];
+const assets = ['desk.webp', 'desk.css', 'desk.js', 'evening.webp', 'hall.webp', 'vance.webp', 'vance-dun.mp3'];
 let server;
 let session = `recovery-${process.pid}`;
 
@@ -79,14 +79,17 @@ function checkDesk() {
   for (const name of assets) {
     const urls = resources.filter(url => url.endsWith('/' + name));
     assert.equal(urls.length, 1, `expected one request for ${name}`);
-    assert.notEqual(urls[0], origin + '/' + name);
+    assert.equal(urls[0], new URL(name, art).href);
+    assert.match(urls[0], /\/assets-[a-f0-9]{64}\//);
     const expected = createHash('sha256').update(readFileSync(`${www}/${name}`)).digest('hex');
-    const actual = evaluate(`(async () => {
+    const [actual, type] = evaluate(`(async () => {
       const response = await fetch(${JSON.stringify(urls[0])}, { cache: 'only-if-cached', mode: 'same-origin' });
       const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
-      return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      return [Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join(''),
+        response.headers.get('content-type')];
     })()`);
     assert.equal(actual, expected, name);
+    if (name.endsWith('.mp3')) assert.equal(type, 'audio/mpeg');
   }
   return art;
 }
@@ -119,7 +122,7 @@ try {
       fastcgi_temp_path fastcgi;
       uwsgi_temp_path uwsgi;
       scgi_temp_path scgi;
-      types { text/html html; text/css css; application/javascript js; image/webp webp; }
+      types { text/html html; text/css css; application/javascript js; image/webp webp; audio/mpeg mp3; }
       ${config}
     }`);
   await serve('nginx', '-p', tmp, '-c', `${tmp}/nginx.conf`);
