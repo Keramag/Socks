@@ -22,6 +22,63 @@ function play(width, height, order) {
   }
   const click = selector => browser('click', selector);
   const snapshot = () => browser('snapshot');
+  const evaluate = code => JSON.parse(browser('eval', code));
+  const reduced = width === 1280;
+  let cueCount = 0;
+  function watchSpeech() {
+    if (reduced) browser('set', 'media', 'light', 'reduced-motion');
+    // Observe real playback, including decode, resume and stop. Start the
+    // short-screen run without Web Audio and restore it for the next visit.
+    browser('eval', `{
+      window.errors = [];
+      window.cues = [];
+      window.contexts = [];
+      window.portraitEl = document.querySelector('.portrait');
+      window.frame = () => getComputedStyle(portraitEl).backgroundPositionX;
+      addEventListener('error', e => errors.push(e.message));
+      addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+      window.TestContext = class extends AudioContext {
+        constructor() { super(); contexts.push(this); }
+      };
+      window.AudioContext = ${reduced ? 'undefined' : 'TestContext'};
+      const {start, stop} = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        start.apply(this, args);
+        cues.push({ at: performance.now(), node: this,
+          line: document.querySelector('#vance-line').textContent });
+      };
+      AudioBufferSourceNode.prototype.stop = function(...args) {
+        stop.apply(this, args);
+        cues.find(c => c.node === this).stopped = true;
+      };
+    }`);
+  }
+  function checkOnset() {
+    browser('wait', '--fn', `cues.length >= ${++cueCount}`);
+    assert.equal(evaluate('cues.length'), cueCount);
+    assert.equal(evaluate('cues.at(-1).line'), browser('get', 'text', '#vance-line'));
+    assert.equal(evaluate('contexts.length'), 1);
+    assert.equal(evaluate('portraitEl.classList.contains("speaking")'), true);
+    if (reduced) {
+      assert.equal(evaluate('frame()'), '0%');
+      assert.equal(evaluate('portraitEl.getAnimations().length'), 0);
+    }
+  }
+  function checkSpokenExit() {
+    checkOnset();
+    browser('wait', '--fn', '!portraitEl.classList.contains("speaking")');
+    assert.equal(evaluate('frame()'), '0%');
+    checkOnset();
+    const gap = evaluate('cues.at(-1).at - cues.at(-2).at');
+    assert.ok(gap > 1400 && gap < 5000, `exit followed final answer by ${gap}ms`);
+    browser('wait', '--fn', '!portraitEl.classList.contains("speaking")');
+    assert.equal(evaluate('frame()'), '0%');
+  }
+  function checkQuiet() {
+    assert.equal(evaluate('cues.length'), cueCount);
+    assert.equal(evaluate('portraitEl.classList.contains("speaking")'), false);
+    assert.deepEqual(evaluate('errors'), []);
+  }
   const endingText = /acted suspiciously|DNA on the white sock|\bReplay\b/i;
   function checkProgress(count) {
     const desk = snapshot();
@@ -110,6 +167,11 @@ function play(width, height, order) {
   }
 
   function checkNeighborBounds() {
+    assert.equal(evaluate(`(() => {
+      const rect = portraitEl.getBoundingClientRect();
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth &&
+        rect.top >= 0 && rect.bottom <= innerHeight && Math.abs(rect.width / rect.height - .75) < .001;
+    })()`), true);
     assert.equal(browser('eval', 'document.querySelector("#neighbor").scrollHeight <= document.querySelector("#neighbor").clientHeight'), 'true');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").scrollWidth <= document.querySelector("#neighbor").clientWidth'), 'true');
     assert.equal(browser('eval', 'document.querySelector("#neighbor .encounter").scrollHeight <= document.querySelector("#neighbor .encounter").clientHeight'), 'true');
@@ -163,6 +225,7 @@ function play(width, height, order) {
 
   function finishAtDesk() {
     browser('press', 'Enter');
+    checkQuiet();
     browser('press', 'Escape');
     browser('press', 's');
     const draft = checkMessages('send', 'outgoing');
@@ -174,6 +237,7 @@ function play(width, height, order) {
     assert.equal(result.match(/acted suspiciously/g).length, 1);
     assert.equal(result.match(/DNA on the white sock/g).length, 1);
     assert.equal(browser('get', 'count', '#replay'), '1');
+    checkQuiet();
   }
 
   try {
@@ -198,7 +262,14 @@ function play(width, height, order) {
     click('#back');
     click('#choose');
     assert.equal(browser('get', 'text', '#observation'), 'Ask next door about the porch light');
+    watchSpeech();
     click('#observation');
+    if (!reduced) {
+      checkOnset();
+      browser('wait', '--fn', 'frame() === "100%"');
+      browser('wait', '--fn', 'frame() === "0%"');
+      browser('eval', 'contexts[0].suspend()');
+    }
     checkNeighborStart();
     // Escape must not leave #neighbor or return to the desk.
     browser('press', 'Escape');
@@ -209,6 +280,7 @@ function play(width, height, order) {
 
     // Initial playthrough: 1 warm-up -> Fork A (porch light) -> Follow-up A1 -> Exit.
     click('[data-id="home"]');
+    if (!reduced) checkOnset();
     assert.match(snapshot(), /Doors locked, same as everybody else/);
     assert.equal(browser('get', 'count', '[data-id="home"]'), '0');
     assert.equal(browser('get', 'count', '[data-id="hurry"]'), '1');
@@ -218,6 +290,7 @@ function play(width, height, order) {
     checkNeighborBounds();
 
     click('[data-id="light"]');
+    if (!reduced) checkOnset();
     assert.match(snapshot(), /trash out at dusk\. Then later, pitch black/);
     assert.equal(browser('get', 'count', '[data-id="tara"]'), '0');
     assert.equal(browser('get', 'count', '[data-id="hurry"]'), '0');
@@ -227,11 +300,13 @@ function play(width, height, order) {
 
     const followUpA = width === 1440 ? 'sound' : 'bulb';
     click(`[data-id="${followUpA}"]`);
+    if (!reduced) checkSpokenExit();
     checkNeighborExit(followUpA === 'sound' ? /car door down the block/ : /barely looked at anyone/);
     finishAtDesk();
 
     startReplay();
     watchOpening(width === 1440 ? 'dark' : undefined);
+    checkQuiet();
     // Skip both optional objects on replay, in another evidence order.
     for (const [index, item] of order.toReversed().entries()) {
       click(`[data-item=${item}]`);
@@ -240,11 +315,14 @@ function play(width, height, order) {
       checkProgress(index + 1);
     }
     click('#choose');
+    browser('eval', 'window.AudioContext = TestContext');
     click('#observation');
+    checkOnset();
     checkNeighborStart();
 
     // Replay playthrough: both warm-ups -> Fork B (saw Tara) -> Follow-up B -> Exit.
     click('[data-id="hurry"]');
+    checkOnset();
     assert.match(snapshot(), /Some of us still have to clock in/);
     assert.equal(browser('get', 'count', '[data-id="hurry"]'), '0');
     assert.equal(browser('get', 'count', '[data-id="home"]'), '1');
@@ -252,6 +330,7 @@ function play(width, height, order) {
     checkNeighborBounds();
 
     click('[data-id="home"]');
+    checkOnset();
     assert.match(snapshot(), /Doors locked, same as everybody else/);
     assert.equal(browser('get', 'count', '[data-choice="warmup"]'), '0');
     assert.equal(browser('get', 'count', '[data-choice="fork"]'), '2');
@@ -259,6 +338,7 @@ function play(width, height, order) {
     checkNeighborBounds();
 
     click('[data-id="tara"]');
+    checkOnset();
     assert.match(snapshot(), /around six, carrying groceries/);
     assert.equal(browser('get', 'count', '[data-id="light"]'), '0');
     assert.equal(browser('get', 'count', '[data-choice="followup"]'), '2');
@@ -267,6 +347,7 @@ function play(width, height, order) {
 
     const followUp = width === 1440 ? 'near' : 'rattled';
     click(`[data-id="${followUp}"]`);
+    checkSpokenExit();
     checkNeighborExit(followUp === 'near' ? /shadow across the hedge/ : /head down, walking fast/);
     finishAtDesk();
 
@@ -274,11 +355,17 @@ function play(width, height, order) {
       // Start another run before the skipped intro's first caption would expire.
       startReplay();
       watchOpening('start');
-      browser('eval', `for (const selector of [
+      browser('eval', `(async () => { for (const selector of [
         '[data-item=photo]', '#back', '[data-item=report]', '#back', '[data-item=clipping]', '#back',
         '#choose', '#observation', '[data-id=home]', '[data-id=light]', '[data-id=sound]',
         '#return-to-desk', '#send', '#replay',
-      ]) document.querySelector(selector).click()`);
+      ]) {
+        document.querySelector(selector).click();
+        await new Promise(resolve => setTimeout(resolve, 10));
+      } })()`);
+      cueCount += 4;
+      assert.equal(evaluate('cues.slice(-4).every(c => c.stopped)'), true);
+      checkQuiet();
       watchOpening('start');
       click('[data-item=report]');
       checkDialog('report');
@@ -290,6 +377,7 @@ function play(width, height, order) {
       assert.equal(browser('eval', 'document.activeElement.dataset.item'), '"report"');
       checkOpeningCleared();
       checkProgress(1);
+      checkQuiet();
     }
     console.log(`Passed ${width}×${height}: ${order.join(' → ')} → Branch A → replay → Branch B`);
   } finally {
