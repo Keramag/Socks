@@ -513,6 +513,7 @@ dialog:has(#clipping:not([hidden])) { width: min(94vw, 56rem); }
 
 #questions h3 { font: italic clamp(18px, 2.5vh, 24px) Georgia, serif; color: #e6b86a; }
 #questions .speech { margin: 1vh 0 3vh; }
+#questions:has(p:nth-of-type(3)) .speech { margin-bottom: 1.8vh; }
 #questions button + h3 { margin-top: 3vh; }
 
 @media (prefers-reduced-motion: no-preference) {
