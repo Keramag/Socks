@@ -1,0 +1,2 @@
+# Kos’s evidence board
+[Approved scope](https://motor-wagon-87.teams.metarein.ai/#narrow/channel/4-socks-agents/near/727). After five interviews, compare what people said, revisit the exact exchange and sort neighbors before inviting any two. Follow ED2’s desk lighting and upright paper. Recommend a shared headline above linked excerpts, a separate page per neighbor and an automatically kept note. No scoring or required sorting.
