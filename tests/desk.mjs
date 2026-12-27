@@ -170,7 +170,8 @@ function play(width, height, order) {
     assert.equal(evaluate('notes.size + chosen.size'), 0);
     assert.equal(browser('get', 'count', '#messages[hidden] #incoming[hidden]'), '1');
     assert.equal(browser('eval', 'document.querySelector("#neighbor").hidden'), 'true');
-    assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
+    assert.equal(evaluate('neighborState.askedWarmups.size'), 0);
+    assert.equal(evaluate('neighborState.branch === null && neighborState.followUp === null'), true);
   }
 
   function checkNeighborBounds() {
@@ -194,17 +195,14 @@ function play(width, height, order) {
     assert.equal(browser('eval', 'document.activeElement.dataset.id'), '"home"');
     assert.equal(browser('eval', 'document.querySelector("#replay").hidden'), 'true');
     assert.equal(browser('eval', 'document.querySelector("#neighbor-closing").hidden'), 'true');
-    assert.equal(browser('get', 'count', '#invitation[hidden]:empty'), '1');
+    assert.doesNotMatch(snapshot(), /come in later|for questioning/i);
     checkNeighborBounds();
   }
   function checkNeighborExit(followUpPattern) {
     const end = snapshot();
     assert.match(end, followUpPattern);
     assert.match(end, /That’s everything I know\. Try across the street if you want more\./);
-    const invitation = 'Kos: “Mr. Vance, could you come in later for questioning?”';
-    assert.equal(end.split(invitation).length - 1, 1);
-    assert.ok(end.indexOf('That’s everything') < end.indexOf(invitation));
-    assert.ok(end.indexOf(invitation) < end.indexOf('One question always'));
+    assert.doesNotMatch(end, /come in later|for questioning/i);
     assert.match(end, /One question always costs another\. And Mr\. Vance knows more about Tuesday night than he’s saying\./);
     assert.equal(browser('get', 'count', '#neighbor-choices button'), '0');
     assert.doesNotMatch(end, endingText);
@@ -261,13 +259,35 @@ function play(width, height, order) {
     const end = snapshot();
     assert.equal(end.match(/button "/g)?.length, 1);
     assert.match(end, /Invitations confirmed.*for questioning this round/s);
-    for (const name of names) assert.ok(end.includes(name));
+    assert.equal(browser('get', 'text', '#summary'), `I’ve invited ${names[0]} and ${names[1]} for questioning this round.`);
+    assert.equal(end.match(/Mr\. Vance/g)?.length ?? 0, names.includes('Mr. Vance') ? 1 : 0);
     // Hidden controls and navigation keys cannot reopen editing or change the pair.
     browser('eval', `for (const el of document.querySelectorAll('#houses button, #back-to-houses')) el.click()`);
     browser('press', 'Escape');
     browser('press', 's');
     checkScene('#ending', '#replay');
     assert.equal(snapshot(), end);
+  }
+
+  function reviewVance(reverse, ...picks) {
+    click('[data-house=vance]');
+    checkScene('#interview', '#back-to-houses');
+    assert.equal(browser('get', 'count', '#questions button'), '0');
+    const text = browser('get', 'text', '#questions');
+    assert.match(text, /late for a double shift.*Doors locked.*That’s everything I know/s);
+    if (reverse) {
+      assert.match(text, /Some of us still have to clock in.*Doors locked.*Did you see Tara.*carrying groceries/s);
+      assert.match(text, width === 1440 ? /shadow across the hedge/ : /head down, walking fast/);
+      assert.doesNotMatch(text, /trash out|car door|barely looked/);
+    } else {
+      assert.match(text, /When was Tara’s porch light.*trash out at dusk/s);
+      assert.match(text, width === 1440 ? /car door down the block/ : /barely looked at anyone/);
+      assert.doesNotMatch(text, /clock in|carrying groceries|shadow across|head down/);
+    }
+    browser('press', 'Enter');
+    checkScene('#houses', '[data-house=vance]');
+    checkSelection(...picks);
+    checkQuiet();
   }
 
   function visitNeighborhood(reverse) {
@@ -280,12 +300,20 @@ function play(width, height, order) {
     checkScene('#houses', '[data-house=bell]');
     const list = snapshot();
     assert.equal(list.match(/button ".*? VISIT"/g)?.length, accounts.length);
-    assert.doesNotMatch(list, /Vance|DNA|Interviewed|Resume/i);
-    assert.equal(browser('get', 'count', '#roster button'), String(accounts.length));
-    assert.equal(browser('get', 'count', '[data-pick]'), '0');
+    assert.doesNotMatch(list, /DNA|Resume/i);
+    assert.match(list, /20 Birch Lane · Mr\. Vance INTERVIEWED · REVIEW/i);
+    assert.equal(browser('get', 'count', '[data-house]'), '5');
+    assert.equal(browser('get', 'count', '[data-pick]'), '1');
     checkSelection();
-    const visits = reverse ? accounts.toReversed() : accounts.slice(0, 2);
-    const [[first, a], [, b], [, c] = []] = visits;
+    click('[data-pick=vance]');
+    checkSelection('Mr. Vance');
+    if (reverse) {
+      reviewVance(true, 'Mr. Vance');
+      click('[data-pick=vance]');
+      checkSelection();
+    }
+    const visits = reverse ? accounts.toReversed() : accounts.slice(0, 1);
+    const [[first, a], [, b] = [], [, c] = []] = visits;
     for (const [i, [id, name, tara, light]] of visits.entries()) {
       const house = `[data-house=${id}]`;
       const lightFirst = i % 2 === 1;
@@ -305,9 +333,9 @@ function play(width, height, order) {
         browser('press', 'Enter');
         checkScene('#houses', house);
         assert.match(snapshot(), /resume/i);
-        assert.doesNotMatch(snapshot(), /interviewed/i);
-        assert.equal(browser('get', 'count', '[data-pick]'), '0');
-        checkSelection();
+        assert.equal(browser('get', 'count', '[data-pick]'), '1');
+        assert.equal(browser('get', 'count', '[data-pick=vance]'), '1');
+        checkSelection(...(reverse ? [] : ['Mr. Vance']));
         browser('press', 'Enter');
         checkScene('#interview', remaining);
       }
@@ -326,14 +354,15 @@ function play(width, height, order) {
       browser('press', 's');
       checkScene('#houses', house);
       assert.equal(evaluate(`[...document.querySelectorAll('#roster button')]
-        .filter(el => el.textContent.includes('Interviewed')).length`), i + 1);
-      assert.equal(browser('get', 'count', '[data-pick]'), String(i + 1));
+        .filter(el => el.textContent.includes('Interviewed')).length`), i + 2);
+      assert.equal(browser('get', 'count', '[data-pick]'), String(i + 2));
       const pick = `[data-pick=${id}]`;
       if (i < 2) {
         browser('press', 'Tab');
         checkScene('#houses', pick);
         browser('press', 'Enter');
-        checkSelection(...(i ? [a, b] : [a]));
+        if (!reverse) checkSelection(a, 'Mr. Vance');
+        else checkSelection(...(i ? [a, b] : [a]));
       } else if (i === 2) {
         checkSelection(a, b);
         assert.equal(browser('get', 'count', pick + ':disabled'), '1');
@@ -348,21 +377,23 @@ function play(width, height, order) {
     if (!reverse) {
       // Exercise the guard independently of disabled buttons, including stale notes.
       assert.equal(evaluate(`(() => {
-        notes.set('vance', notes.get('bell'));
+        notes.set('absent', notes.get('bell'));
         for (const ids of [[], ['bell'], ['bell','bell'], ['bell','park'],
-          ['bell','vance'], ['bell','ortiz','vance']]) {
+          ['bell','absent'], ['bell','absent','vance']]) {
           chosen.clear();
           for (const id of ids) chosen.add(id);
           confirmPair.click();
           if (!ending.hidden) return false;
         }
-        notes.delete('vance');
-        chosen.delete('vance');
+        notes.delete('absent');
+        chosen.delete('absent');
         return true;
       })()`), true);
     }
-    checkSelection(b, reverse ? c : a);
-    checkConfirmation(b, reverse ? c : a);
+    const pair = reverse ? [c, b] : [a, 'Mr. Vance'];
+    checkSelection(...pair);
+    reviewVance(reverse, ...pair);
+    checkConfirmation(...pair);
     checkQuiet();
   }
 
@@ -509,7 +540,8 @@ function play(width, height, order) {
         await new Promise(resolve => setTimeout(resolve, 10));
       } })()`);
       checkScene('#houses', '[data-house=bell]');
-      assert.doesNotMatch(snapshot(), /Interviewed|Resume/i);
+      assert.equal(browser('get', 'count', '[data-pick]'), '1');
+      assert.equal(browser('get', 'count', '[data-pick=vance]'), '1');
       checkSelection();
       browser('eval', `for (const id of ['bell', 'ortiz']) {
         for (const selector of ['[data-house=' + id + ']', '[data-question=tara]',

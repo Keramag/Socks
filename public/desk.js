@@ -116,7 +116,6 @@ const neighbor = document.querySelector('#neighbor');
 const portrait = neighbor.querySelector('.portrait');
 const vanceLine = document.querySelector('#vance-line');
 const vanceExit = document.querySelector('#vance-exit');
-const invitation = document.querySelector('#invitation');
 const neighborPrompt = document.querySelector('#neighbor-prompt');
 const neighborChoices = document.querySelector('#neighbor-choices');
 const neighborClosing = document.querySelector('#neighbor-closing');
@@ -181,7 +180,6 @@ const neighborDialogue = {
   forkWarning: 'One chance on the main question — choosing one shuts the door on the other.',
   followUpWarning: 'One last follow-up before he shuts the door.',
   exit: 'That’s everything I know. Try across the street if you want more.',
-  invitation: 'Kos: “Mr. Vance, could you come in later for questioning?”',
   closing: 'One question always costs another. And Mr. Vance knows more about Tuesday night than he’s saying.',
   warmups: [
     {
@@ -237,7 +235,8 @@ const neighborState = {
   stage: 0,
   askedWarmups: new Set(),
   branch: null,
-  done: false,
+  followUp: null,
+  get done() { return this.followUp !== null; },
   line: neighborDialogue.opening,
 };
 
@@ -257,8 +256,6 @@ function renderNeighbor() {
   vanceLine.textContent = neighborState.line;
   vanceExit.hidden = !neighborState.done;
   vanceExit.textContent = neighborState.done ? neighborDialogue.exit : '';
-  invitation.hidden = !neighborState.done;
-  invitation.textContent = neighborState.done ? neighborDialogue.invitation : '';
   neighborClosing.hidden = !neighborState.done;
   neighborClosing.textContent = neighborState.done ? neighborDialogue.closing : '';
   returnToDesk.hidden = !neighborState.done;
@@ -283,9 +280,9 @@ function renderNeighbor() {
 
   if (neighborState.stage < 2) {
     for (const warmup of neighborDialogue.warmups) {
-      if (neighborState.askedWarmups.has(warmup.id)) continue;
+      if (neighborState.askedWarmups.has(warmup)) continue;
       addChoice(warmup.question, 'warmup', warmup.id, () => {
-        neighborState.askedWarmups.add(warmup.id);
+        neighborState.askedWarmups.add(warmup);
         neighborState.stage = 1;
         neighborState.line = warmup.answer;
         renderNeighbor();
@@ -305,7 +302,7 @@ function renderNeighbor() {
     for (const followUp of neighborState.branch.followUps) {
       addChoice(followUp.question, 'followup', followUp.id, () => {
         neighborState.stage = 3;
-        neighborState.done = true;
+        neighborState.followUp = followUp;
         neighborState.line = followUp.answer;
         renderNeighbor();
       });
@@ -320,13 +317,11 @@ function resetNeighbor() {
   neighborState.stage = 0;
   neighborState.askedWarmups.clear();
   neighborState.branch = null;
-  neighborState.done = false;
+  neighborState.followUp = null;
   neighborState.line = neighborDialogue.opening;
   vanceLine.textContent = '';
   vanceExit.textContent = '';
   vanceExit.hidden = true;
-  invitation.textContent = '';
-  invitation.hidden = true;
   neighborPrompt.textContent = '';
   neighborPrompt.hidden = true;
   neighborClosing.textContent = '';
@@ -391,6 +386,18 @@ const households = [
     tara: 'I was at the bowling alley till half past nine. By the time I got back there wasn’t a soul out on the street.',
     light: 'My headlights caught the white numbers on her door. When I cut the engine, I couldn’t see them anymore.',
   },
+  {
+    id: 'vance', name: 'Mr. Vance', address: '20 Birch Lane',
+    get initialNote() {
+      const { askedWarmups, branch, followUp } = neighborState;
+      if (!followUp) return;
+      return [
+        { answer: neighborDialogue.opening },
+        ...askedWarmups, branch, followUp,
+        { answer: neighborDialogue.exit },
+      ];
+    },
+  },
 ];
 const prompts = [
   ['tara', 'Did you see Tara on Tuesday night?'],
@@ -401,7 +408,7 @@ const chosen = new Set();
 
 function interviewed(id) {
   const note = notes.get(id);
-  return prompts.every(([key]) => note?.[key]);
+  return note?.length > 0 && note.every(turn => turn.answer);
 }
 
 function selectedNames() {
@@ -419,7 +426,7 @@ function updateSelection() {
   selection.textContent = [`${names.length} of 2 chosen`, ...names].join(' · ');
   confirmPair.disabled = chosen.size !== 2 || names.length !== 2;
   guidance.textContent = confirmPair.disabled
-    ? 'Ask both questions, then choose two neighbors to invite this round.'
+    ? 'Choose two neighbors to invite. At a new home, ask both questions first.'
     : 'Remove a name to change your pair. Confirm to lock in both invitations.';
 }
 
@@ -475,23 +482,27 @@ function visit(house) {
   document.querySelector('#address').textContent = house.address;
   document.querySelector('#resident').textContent = house.name;
   questions.replaceChildren();
-  for (const [key, prompt] of prompts) {
-    const answer = notes.get(house.id)?.[key];
-    if (answer) {
-      const question = document.createElement('h3');
-      question.textContent = prompt;
+  const turns = notes.get(house.id) ?? prompts.map(([id, question]) => ({ id, question }));
+  for (const turn of turns) {
+    if (turn.answer) {
+      if (turn.question) {
+        const question = document.createElement('h3');
+        question.textContent = turn.question;
+        questions.append(question);
+      }
       const response = document.createElement('p');
       response.className = 'speech';
-      response.textContent = `“${answer}”`;
-      questions.append(question, response);
+      response.textContent = `“${turn.answer}”`;
+      questions.append(response);
     } else {
       const button = document.createElement('button');
       button.className = 'option';
-      button.dataset.question = key;
+      button.dataset.question = turn.id;
       button.setAttribute('aria-describedby', 'resident');
-      button.textContent = prompt;
+      button.textContent = turn.question;
       button.addEventListener('click', () => {
-        notes.set(house.id, { ...notes.get(house.id), [key]: house[key] });
+        turn.answer = house[turn.id];
+        notes.set(house.id, turns);
         visit(house);
       });
       questions.append(button);
@@ -504,8 +515,8 @@ function visit(house) {
 continueButton.addEventListener('click', () => {
   messages.hidden = true;
   neighborhood.hidden = false;
-  for (const house of households) {
-    if (house.initialNote) notes.set(house.id, house.initialNote);
+  for (const { id, initialNote } of households) {
+    if (initialNote) notes.set(id, initialNote);
   }
   showHouses();
 });
