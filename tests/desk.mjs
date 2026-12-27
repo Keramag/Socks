@@ -292,10 +292,18 @@ function play(width, height, order) {
 
   function visitNeighborhood(reverse) {
     const accounts = [
-      ['bell', 'Ruth Bell', /paper sack/, /moths/],
-      ['ortiz', 'Luis Ortiz', /silhouette/, /Dark by nine/],
-      ['park', 'Ellen Park', /borrow my bike/, /strip of light/],
-      ['shaw', 'Arthur Shaw', /bowling alley/, /headlights/],
+      ['bell', 'Ruth Bell',
+        /Let me think\. Around six, I’d say.*Tara waved to me.*paper sack under one arm.*loaf of bread tucked right under her chin/,
+        /Let me get this right.*pulled the curtains at seven\. The light was on then\. I could see the moths circling it/],
+      ['ortiz', 'Luis Ortiz',
+        /Just a silhouette against the front curtains\. About her height, I guess\. Couldn’t see a face\./,
+        /Dark by nine\. Almost went over to tell them\. Saw the TV flicker blue\. Figured they were in for the night\./],
+      ['park', 'Ellen Park',
+        /in my notes.*Tara wanted to borrow my bike in the morning.*spoke through the kitchen window.*left it out for her/,
+        /can’t see the bulb from here.*check my notes.*Just after eight.*wheeled my bike out.*strip of light along our fence/],
+      ['shaw', 'Arthur Shaw',
+        /bowling alley till half past nine.*Nobody was out when I got back\. Nobody on the street, I mean/,
+        /white numbers on her door.*my headlights caught them, I should say.*cut the engine, I couldn’t see them anymore/],
     ];
     checkScene('#houses', '[data-house=bell]');
     const list = snapshot();
@@ -316,7 +324,8 @@ function play(width, height, order) {
     const [[first, a], [, b] = [], [, c] = []] = visits;
     for (const [i, [id, name, tara, light]] of visits.entries()) {
       const house = `[data-house=${id}]`;
-      const lightFirst = i % 2 === 1;
+      // The replay visits every house. Swap the first question at the other viewport.
+      const lightFirst = (i % 2 === 1) !== reduced;
       const remaining = lightFirst ? '[data-question=tara]' : '[data-question=light]';
       click(house);
       checkScene('#interview', '[data-question=tara]');
@@ -325,20 +334,20 @@ function play(width, height, order) {
       if (lightFirst) browser('press', 'Tab');
       browser('press', 'Enter');
       checkScene('#interview', remaining);
-      const partial = snapshot();
+      const partial = browser('get', 'text', '#questions');
       assert.match(partial, lightFirst ? light : tara);
       assert.doesNotMatch(partial, lightFirst ? tara : light);
-      if (i === 0) {
-        browser('press', 'Tab');
-        browser('press', 'Enter');
-        checkScene('#houses', house);
-        assert.match(snapshot(), /resume/i);
-        assert.equal(browser('get', 'count', '[data-pick]'), '1');
-        assert.equal(browser('get', 'count', '[data-pick=vance]'), '1');
-        checkSelection(...(reverse ? [] : ['Mr. Vance']));
-        browser('press', 'Enter');
-        checkScene('#interview', remaining);
-      }
+      browser('press', 'Tab');
+      browser('press', 'Enter');
+      checkScene('#houses', house);
+      assert.match(browser('get', 'text', house), /resume/i);
+      assert.equal(browser('get', 'count', '[data-pick]'), String(i + 1));
+      assert.equal(browser('get', 'count', '[data-pick=vance]'), '1');
+      assert.equal(browser('get', 'count', `[data-pick=${id}]`), '0');
+      if (i === 0) checkSelection(...(reverse ? [] : ['Mr. Vance']));
+      browser('press', 'Enter');
+      checkScene('#interview', remaining);
+      assert.equal(browser('get', 'text', '#questions'), partial);
       browser('press', 'Enter');
       checkScene('#interview', '#back-to-houses');
       const both = browser('get', 'text', '#questions');

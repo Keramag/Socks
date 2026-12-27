@@ -368,23 +368,23 @@ const summary = document.querySelector('#summary');
 const households = [
   {
     id: 'bell', name: 'Ruth Bell', address: '15 Birch Lane',
-    tara: 'Tara waved to me around six. She had a paper sack under one arm and a loaf of bread tucked under her chin.',
-    light: 'It was on when I pulled the curtains at seven. I could see the moths going round it.',
+    tara: 'Let me think. Around six, I’d say. Tara waved to me, a paper sack under one arm and a loaf of bread tucked right under her chin.',
+    light: 'Let me get this right. I pulled the curtains at seven. The light was on then. I could see the moths circling it.',
   },
   {
     id: 'ortiz', name: 'Luis Ortiz', address: '16 Birch Lane',
-    tara: 'Just a silhouette against the front curtains. About her height, I suppose. I couldn’t see a face.',
-    light: 'Dark by nine. I nearly went over to tell them. Then I saw the blue flicker of the TV and figured they were in for the night.',
+    tara: 'Just a silhouette against the front curtains. About her height, I guess. Couldn’t see a face.',
+    light: 'Dark by nine. Almost went over to tell them. Saw the TV flicker blue. Figured they were in for the night.',
   },
   {
     id: 'park', name: 'Ellen Park', address: '17 Birch Lane',
-    tara: 'We spoke through the kitchen window. She wanted to borrow my bike in the morning. I left it out for her.',
-    light: 'I can’t see the bulb from here. But there was a strip of light along our fence when I wheeled the bike out, just after eight.',
+    tara: 'Here it is in my notes. Tara wanted to borrow my bike in the morning. We spoke through the kitchen window. I left it out for her.',
+    light: 'I can’t see the bulb from here. Let me check my notes. Just after eight, when I wheeled my bike out, there was a strip of light along our fence.',
   },
   {
     id: 'shaw', name: 'Arthur Shaw', address: '19 Birch Lane',
-    tara: 'I was at the bowling alley till half past nine. By the time I got back there wasn’t a soul out on the street.',
-    light: 'My headlights caught the white numbers on her door. When I cut the engine, I couldn’t see them anymore.',
+    tara: 'I was at the bowling alley till half past nine. Nobody was out when I got back. Nobody on the street, I mean.',
+    light: 'I could see the white numbers on her door. Well, my headlights caught them, I should say. Once I cut the engine, I couldn’t see them anymore.',
   },
   {
     id: 'vance', name: 'Mr. Vance', address: '20 Birch Lane',
